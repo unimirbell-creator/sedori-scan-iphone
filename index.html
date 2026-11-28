@@ -820,6 +820,56 @@ document.querySelector('main > p.note').textContent=
 'せどりスキャンPRO iPhone v1.5.1';
 
 })();
+  // v1.5.2 レイアウト修正
+(function(){
+
+const style=document.createElement('style');
+
+style.textContent=`
+#marketPrices{
+display:block !important;
+width:100%;
+padding:0;
+border:0;
+}
+#marketPrices label{
+display:block;
+width:100%;
+margin-top:12px;
+}
+#marketPrices input{
+display:block;
+width:100% !important;
+min-width:0;
+box-sizing:border-box;
+}
+#marketResult{
+display:block !important;
+width:100%;
+padding:12px;
+border:0;
+}
+#marketResult > div{
+display:flex;
+justify-content:space-between;
+align-items:center;
+width:100%;
+gap:8px;
+}
+#marketResult strong{
+white-space:nowrap;
+}
+`;
+
+document.head.appendChild(style);
+
+document.querySelector('header p').textContent=
+'iPhone版 v1.5.2';
+
+document.querySelector('main > p.note').textContent=
+'せどりスキャンPRO iPhone v1.5.2';
+
+})();
 </script>
 </body>
 </html>
