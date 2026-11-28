@@ -1,4 +1,6 @@
- <!DOCTYPE html>
+ 
+
+<!DOCTYPE html>
 
 <html lang="ja">
 
@@ -46,6 +48,8 @@ button{width:100%;padding:15px;border:0;border-radius:9px;color:white;font-size:
 
 .calc{background:#14243b}
 
+.reset{background:#64748b}
+
 #result{text-align:center;font-size:24px;font-weight:bold;padding:15px;white-space:pre-line}
 
 .note{font-size:12px;color:#64748b;line-height:1.6}
@@ -60,7 +64,7 @@ button{width:100%;padding:15px;border:0;border-radius:9px;color:white;font-size:
 
 <h1>せどりスキャンPRO</h1>
 
-<p>iPhone版 v1.0</p>
+<p>iPhone版 v1.1</p>
 
 </header>
 
@@ -88,7 +92,11 @@ button{width:100%;padding:15px;border:0;border-radius:9px;color:white;font-size:
 
 <button class="auction" onclick="search('auction')">ヤフオク 落札相場検索</button>
 
-<button class="paypay" onclick="search('paypay')">Yahoo!フリマ 検索</button>
+<button class="paypay" onclick="search('paypay')">Yahoo!フリマ 売り切れ検索</button>
+
+<p class="note">販売中の商品が表示される場合は、検索先の絞り込みで売り切れを選択してください。</p>
+
+<p class="note">入力内容は端末内に自動保存されます。</p>
 
 </section>
 
@@ -112,9 +120,7 @@ button{width:100%;padding:15px;border:0;border-radius:9px;color:white;font-size:
 
 <select id="fee">
 
-<option value="10">メルカリ 10%</option>
-
-<option value="10">ヤフオク 10%</option>
+<option value="10">メルカリ・ヤフオク 10%</option>
 
 <option value="5">Yahoo!フリマ 5%</option>
 
@@ -128,57 +134,157 @@ button{width:100%;padding:15px;border:0;border-radius:9px;color:white;font-size:
 
 <div id="result">---</div>
 
+<button class="reset" onclick="resetData()">入力内容をリセット</button>
+
+<p class="note" id="saveStatus"></p>
+
 </section>
 
-<p class="note" style="text-align:center">せどりスキャンPRO iPhone v1.0</p>
+<p class="note" style="text-align:center">せどりスキャンPRO iPhone v1.1</p>
 
 </main>
 
 <script>
 
+const ids=['keyword','cost','buyship','price','fee','shipping'];
+
+const storageKey='sedori_iphone_v11';
+
+function saveData(){
+
+ const data={};
+
+ ids.forEach(id=>{
+
+  data[id]=document.getElementById(id).value;
+
+ });
+
+ try{
+
+  localStorage.setItem(storageKey,JSON.stringify(data));
+
+  document.getElementById('saveStatus').textContent='入力内容を保存しました';
+
+ }catch(e){
+
+  document.getElementById('saveStatus').textContent='端末への保存ができませんでした';
+
+ }
+
+}
+
+function loadData(){
+
+ try{
+
+  const data=JSON.parse(localStorage.getItem(storageKey)||'{}');
+
+  ids.forEach(id=>{
+
+   if(data[id]!==undefined){
+
+    document.getElementById(id).value=data[id];
+
+   }
+
+  });
+
+ }catch(e){}
+
+}
+
+ids.forEach(id=>{
+
+ const el=document.getElementById(id);
+
+ el.addEventListener('input',saveData);
+
+ el.addEventListener('change',saveData);
+
+});
+
+loadData();
+
 function search(site){
 
-const q=document.getElementById('keyword').value.trim();
+ const q=document.getElementById('keyword').value.trim();
 
-if(!q){alert('商品名・型番を入力してください');return}
+ if(!q){
 
-const k=encodeURIComponent(q);
+  alert('商品名・型番を入力してください');
 
-const urls={
+  return;
 
-mercari:'https://jp.mercari.com/search?keyword='+k+'&status=sold_out',
+ }
 
-auction:'https://auctions.yahoo.co.jp/closedsearch/closedsearch?p='+k,
+ saveData();
 
-paypay:'https://paypayfleamarket.yahoo.co.jp/search/'+k
+ const k=encodeURIComponent(q);
 
-};
+ const urls={
 
-window.open(urls[site],'_blank','noopener');
+  mercari:'https://jp.mercari.com/search?keyword='+k+'&status=sold_out%7Ctrading',
+
+  auction:'https://auctions.yahoo.co.jp/closedsearch/closedsearch?p='+k,
+
+  paypay:'https://paypayfleamarket.yahoo.co.jp/search/'+k+'?open=0&sold=1'
+
+ };
+
+ window.open(urls[site],'_blank','noopener');
 
 }
 
 function calculate(){
 
-const ids=['cost','buyship','price','fee','shipping'];
+ const fields=['cost','buyship','price','fee','shipping'];
 
-const values=ids.map(id=>document.getElementById(id).value);
+ const values=fields.map(id=>document.getElementById(id).value);
 
-if(values.some(v=>v.trim()===''||!Number.isFinite(Number(v))||Number(v)<0)){
+ if(values.some(v=>v.trim()===''||!Number.isFinite(Number(v))||Number(v)<0)){
 
-alert('価格と送料を正しく入力してください');return;
+  alert('価格と送料を正しく入力してください');
+
+  return;
+
+ }
+
+ const [cost,buyship,price,fee,shipping]=values.map(Number);
+
+ const profit=price-Math.ceil(price*fee/100)-cost-buyship-shipping;
+
+ const result=document.getElementById('result');
+
+ result.style.color=profit>=2000?'#16803c':'#dc2626';
+
+ result.textContent='予想利益 '+profit.toLocaleString('ja-JP')+'円\n'+(profit>=2000?'利益条件クリア':'利益条件未達');
+
+ saveData();
 
 }
 
-const [cost,buyship,price,fee,shipping]=values.map(Number);
+function resetData(){
 
-const profit=price-Math.ceil(price*fee/100)-cost-buyship-shipping;
+ if(!confirm('入力内容をリセットしますか？'))return;
 
-const result=document.getElementById('result');
+ document.getElementById('keyword').value='';
 
-result.style.color=profit>=2000?'#16803c':'#dc2626';
+ document.getElementById('cost').value='';
 
-result.textContent='予想利益 '+profit.toLocaleString('ja-JP')+'円\n'+(profit>=2000?'利益条件クリア':'利益条件未達');
+ document.getElementById('buyship').value='0';
+
+ document.getElementById('price').value='';
+
+ document.getElementById('fee').value='10';
+
+ document.getElementById('shipping').value='750';
+
+ document.getElementById('result').textContent='---';
+
+ document.getElementById('result').style.color='';
+
+ saveData();
 
 }
 
