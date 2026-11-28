@@ -787,6 +787,39 @@ document.querySelector('header p').textContent='iPhone版 v1.5';
 document.querySelector('main > p.note').textContent=
 'せどりスキャンPRO iPhone v1.5';
 })();
+  // v1.5.1 iPhone入力欄修正
+(function(){
+
+const fields=document.querySelectorAll(
+'#marketPrices input, #marketCompetition, #marketSold'
+);
+
+fields.forEach(input=>{
+input.type='text';
+input.inputMode='numeric';
+input.pattern='[0-9]*';
+input.autocomplete='off';
+input.style.display='block';
+input.style.width='100%';
+input.style.color='#172033';
+input.style.webkitTextFillColor='#172033';
+input.style.backgroundColor='#ffffff';
+input.style.opacity='1';
+input.style.fontSize='16px';
+input.style.textAlign='left';
+
+input.addEventListener('input',()=>{
+input.value=input.value.replace(/[^0-9]/g,'');
+},true);
+});
+
+document.querySelector('header p').textContent=
+'iPhone版 v1.5.1';
+
+document.querySelector('main > p.note').textContent=
+'せどりスキャンPRO iPhone v1.5.1';
+
+})();
 </script>
 </body>
 </html>
