@@ -595,7 +595,198 @@ loadSearch();
 loadProducts();
 calculate(true);
 renderList();
+// v1.5 成約相場リサーチ
+(function(){
+const panel=document.createElement('div');
+panel.className='detail';
+panel.innerHTML=`
+<h2>成約相場リサーチ</h2>
+<p class="note">同じ型番・近い状態の成約価格を入力してください。</p>
+<div id="marketPrices"></div>
+<label>販売中の競合数（件）</label>
+<input id="marketCompetition" type="number" min="0" inputmode="numeric" placeholder="未調査">
+<label>直近30日以内の成約件数</label>
+<input id="marketSold" type="number" min="0" inputmode="numeric" placeholder="未調査">
+<button class="mercari" id="activeSearch">メルカリ 販売中検索</button>
+<div id="marketResult" class="detail"></div>
+<button class="register" id="applyMarket">中央値を販売価格に反映</button>
+<button class="reset" id="clearMarket">相場入力をクリア</button>
+<p class="note" id="marketStatus"></p>
+`;
 
+el('keyword').closest('section').append(panel);
+
+const marketIds=[];
+
+for(let i=1;i<=10;i++){
+const id='marketPrice'+i;
+marketIds.push(id);
+const label=document.createElement('label');
+label.textContent='成約価格 '+i+'（円）';
+label.htmlFor=id;
+const input=document.createElement('input');
+input.id=id;
+input.type='number';
+input.min='1';
+input.step='1';
+input.inputMode='numeric';
+input.placeholder='未入力';
+el('marketPrices').append(label,input);
+}
+
+marketIds.push('marketCompetition','marketSold');
+
+const marketKey='sedori_iphone_market_v15';
+
+function marketValues(){
+return marketIds.slice(0,10)
+.map(id=>Number(el(id).value))
+.filter(n=>Number.isSafeInteger(n)&&n>0)
+.sort((a,b)=>a-b);
+}
+
+function marketMedian(values){
+const m=Math.floor(values.length/2);
+return values.length%2
+?values[m]
+:Math.round((values[m-1]+values[m])/2);
+}
+
+function updateMarket(){
+const values=marketValues();
+const root=el('marketResult');
+root.replaceChildren();
+
+if(!values.length){
+root.textContent='成約価格を入力してください';
+return;
+}
+
+const avg=Math.round(
+values.reduce((a,b)=>a+b,0)/values.length
+);
+
+const rows=[
+['入力件数',values.length+'件'],
+['最低価格',yen(values[0])],
+['最高価格',yen(values[values.length-1])],
+['平均価格',yen(avg)],
+['中央値',yen(marketMedian(values))]
+];
+
+rows.forEach(([name,value])=>{
+const row=document.createElement('div');
+row.append(
+makeText('span',name),
+makeText('strong',value)
+);
+root.append(row);
+});
+}
+
+function saveMarket(){
+try{
+const data={};
+marketIds.forEach(id=>data[id]=el(id).value);
+data.keyword=el('keyword').value;
+localStorage.setItem(marketKey,JSON.stringify(data));
+el('marketStatus').textContent='相場入力を保存しました';
+}catch(e){
+el('marketStatus').textContent='保存に失敗しました';
+}
+}
+
+function loadMarket(){
+try{
+const data=JSON.parse(
+localStorage.getItem(marketKey)||'{}'
+);
+if(data.keyword===el('keyword').value){
+marketIds.forEach(id=>{
+el(id).value=data[id]??'';
+});
+}
+}catch(e){}
+}
+
+function clearMarket(){
+marketIds.forEach(id=>el(id).value='');
+updateMarket();
+saveMarket();
+}
+
+marketIds.forEach(id=>{
+el(id).addEventListener('input',()=>{
+updateMarket();
+saveMarket();
+});
+});
+
+el('applyMarket').onclick=()=>{
+const values=marketValues();
+if(!values.length){
+alert('成約価格を入力してください');
+return;
+}
+el('price').value=marketMedian(values);
+saveData();
+calculate(true);
+el('calculator').scrollIntoView({behavior:'smooth'});
+};
+
+el('activeSearch').onclick=()=>{
+const q=el('keyword').value.trim();
+if(!q){
+alert('商品名・型番を入力してください');
+return;
+}
+saveData();
+saveMarket();
+window.open(
+'https://jp.mercari.com/search?keyword='+
+encodeURIComponent(q)+'&status=on_sale',
+'_blank','noopener'
+);
+};
+
+el('clearMarket').onclick=()=>{
+if(confirm('相場入力をクリアしますか？')){
+clearMarket();
+}
+};
+
+let lastKeyword=el('keyword').value;
+
+el('keyword').addEventListener('input',()=>{
+if(lastKeyword!==el('keyword').value){
+lastKeyword=el('keyword').value;
+clearMarket();
+}
+});
+
+const originalClear=clearForm;
+clearForm=function(){
+originalClear();
+lastKeyword=el('keyword').value;
+clearMarket();
+};
+
+const originalEdit=editProduct;
+editProduct=function(id){
+originalEdit(id);
+if(editingId===id){
+lastKeyword=el('keyword').value;
+clearMarket();
+}
+};
+
+loadMarket();
+updateMarket();
+
+document.querySelector('header p').textContent='iPhone版 v1.5';
+document.querySelector('main > p.note').textContent=
+'せどりスキャンPRO iPhone v1.5';
+})();
 </script>
 </body>
 </html>
