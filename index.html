@@ -50,17 +50,39 @@ button{width:100%;padding:15px;border:0;border-radius:9px;color:white;font-size:
 
 .reset{background:#64748b}
 
+.register{background:#16803c}
+
+.delete{background:#dc2626}
+
 #result{text-align:center;font-size:24px;font-weight:bold;padding:15px;white-space:pre-line}
 
 .note{font-size:12px;color:#64748b;line-height:1.6}
 
 .detail{background:#f1f5f9;border-radius:10px;padding:14px;margin-top:10px}
 
-.detail div{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #dbe2ea;font-size:14px}
+.detail div{display:flex;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid #dbe2ea;font-size:14px}
 
 .detail div:last-child{border-bottom:0}
 
 .limit{color:#16803c;font-size:20px;font-weight:bold}
+
+.item{border:1px solid #cbd5e1;border-radius:12px;padding:14px;margin-top:12px;overflow-wrap:anywhere}
+
+.item h3{font-size:17px;margin:0 0 10px}
+
+.item p{font-size:14px;margin:5px 0}
+
+.profit{font-size:25px;font-weight:bold;margin:10px 0}
+
+.actions{display:flex;gap:6px;flex-wrap:wrap}
+
+.actions button{flex:1;min-width:75px;font-size:12px;padding:10px}
+
+.summary{background:#e8eef5;border-radius:10px;padding:14px;line-height:1.9;font-size:14px}
+
+.positive{color:#16803c}
+
+.negative{color:#dc2626}
 
 </style>
 
@@ -72,7 +94,7 @@ button{width:100%;padding:15px;border:0;border-radius:9px;color:white;font-size:
 
 <h1>せどりスキャンPRO</h1>
 
-<p>iPhone版 v1.2</p>
+<p>iPhone版 v1.3</p>
 
 </header>
 
@@ -84,7 +106,7 @@ button{width:100%;padding:15px;border:0;border-radius:9px;color:white;font-size:
 
 <button class="offmall" onclick="openOffmall()">オフモールを開く</button>
 
-<button class="discount" onclick="openDiscount()">値下げ商品を探す</button>
+<button class="discount" onclick="openOffmall()">値下げ商品を探す</button>
 
 <label>仕入れ候補の商品URL</label>
 
@@ -92,9 +114,7 @@ button{width:100%;padding:15px;border:0;border-radius:9px;color:white;font-size:
 
 <button class="offmall" onclick="openProduct()">保存した商品を開く</button>
 
-<p class="note">商品URLは端末内に自動保存されます。</p>
-
-<p class="note">値下げ商品自動取得：今後追加予定</p>
+<p class="note">値下げ商品の自動取得は今後追加予定です。</p>
 
 </section>
 
@@ -112,13 +132,11 @@ button{width:100%;padding:15px;border:0;border-radius:9px;color:white;font-size:
 
 <button class="paypay" onclick="search('paypay')">Yahoo!フリマ 売り切れ検索</button>
 
-<p class="note">販売中の商品が表示される場合は、検索先の絞り込みで売り切れを選択してください。</p>
-
-<p class="note">入力内容は端末内に自動保存されます。</p>
+<p class="note">販売中の商品が表示される場合は、検索先で売り切れを選択してください。</p>
 
 </section>
 
-<section>
+<section id="calculator">
 
 <h2>利益計算</h2>
 
@@ -158,39 +176,17 @@ button{width:100%;padding:15px;border:0;border-radius:9px;color:white;font-size:
 
 <div class="detail" id="details" hidden>
 
-<div>
+<div><span>予想利益率</span><strong id="margin">---</strong></div>
 
-<span>予想利益率</span>
+<div><span>販売手数料</span><strong id="feeAmount">---</strong></div>
 
-<strong id="margin">---</strong>
+<div><span>仕入れ総額</span><strong id="totalCost">---</strong></div>
 
-</div>
-
-<div>
-
-<span>販売手数料</span>
-
-<strong id="feeAmount">---</strong>
+<div><span>仕入れ上限価格</span><strong class="limit" id="maxCost">---</strong></div>
 
 </div>
 
-<div>
-
-<span>仕入れ総額</span>
-
-<strong id="totalCost">---</strong>
-
-</div>
-
-<div>
-
-<span>仕入れ上限価格</span>
-
-<strong class="limit" id="maxCost">---</strong>
-
-</div>
-
-</div>
+<button id="registerButton" class="register" onclick="registerProduct()">＋ 仕入れ候補を登録する</button>
 
 <button class="reset" onclick="resetData()">入力内容をリセット</button>
 
@@ -198,35 +194,69 @@ button{width:100%;padding:15px;border:0;border-radius:9px;color:white;font-size:
 
 </section>
 
-<p class="note" style="text-align:center">せどりスキャンPRO iPhone v1.2</p>
+<section id="listSection">
+
+<h2>仕入れ候補一覧</h2>
+
+<div class="summary" id="summary">登録商品：0件</div>
+
+<label>並べ替え</label>
+
+<select id="sort" onchange="renderList()">
+
+<option value="profit">予想利益が高い順</option>
+
+<option value="margin">利益率が高い順</option>
+
+<option value="new">登録が新しい順</option>
+
+<option value="cost">仕入れ総額が安い順</option>
+
+</select>
+
+<label>表示条件</label>
+
+<select id="filter" onchange="renderList()">
+
+<option value="all">すべての商品</option>
+
+<option value="2000">利益2,000円以上</option>
+
+<option value="target">目標利益達成商品</option>
+
+</select>
+
+<div id="productList"></div>
+
+<p class="note">登録商品は現在のブラウザ内に保存されます。</p>
+
+</section>
+
+<p class="note" style="text-align:center">せどりスキャンPRO iPhone v1.3</p>
 
 </main>
 
 <script>
 
+const el=id=>document.getElementById(id);
+
 const ids=[
 
-'productUrl',
+'productUrl','keyword','cost','buyship',
 
-'keyword',
-
-'cost',
-
-'buyship',
-
-'price',
-
-'fee',
-
-'shipping',
-
-'target'
+'price','fee','shipping','target'
 
 ];
 
-const storageKey='sedori_iphone_v12';
+const storageKey='sedori_iphone_v13';
 
-const el=id=>document.getElementById(id);
+const listKey='sedori_iphone_products_v13';
+
+let products=[];
+
+let editingId=null;
+
+let listReady=true;
 
 function yen(n){
 
@@ -234,25 +264,27 @@ return n.toLocaleString('ja-JP')+'円';
 
 }
 
-function saveData(){
+function getData(){
 
 const data={};
 
-ids.forEach(id=>{
+ids.forEach(id=>data[id]=el(id).value);
 
-data[id]=el(id).value;
+return data;
 
-});
+}
+
+function saveData(){
 
 try{
 
-localStorage.setItem(storageKey,JSON.stringify(data));
+localStorage.setItem(storageKey,JSON.stringify(getData()));
 
 el('saveStatus').textContent='入力内容を保存しました';
 
 }catch(e){
 
-el('saveStatus').textContent='端末への保存ができませんでした';
+el('saveStatus').textContent='端末への保存に失敗しました';
 
 }
 
@@ -264,6 +296,8 @@ try{
 
 const raw=localStorage.getItem(storageKey)
 
+||localStorage.getItem('sedori_iphone_v12')
+
 ||localStorage.getItem('sedori_iphone_v11')
 
 ||'{}';
@@ -272,11 +306,7 @@ const data=JSON.parse(raw);
 
 ids.forEach(id=>{
 
-if(data[id]!==undefined){
-
-el(id).value=data[id];
-
-}
+if(data[id]!==undefined)el(id).value=data[id];
 
 });
 
@@ -284,35 +314,79 @@ el(id).value=data[id];
 
 }
 
+function loadProducts(){
+
+try{
+
+const raw=localStorage.getItem(listKey);
+
+products=raw?JSON.parse(raw):[];
+
+if(!Array.isArray(products))throw new Error();
+
+}catch(e){
+
+products=[];
+
+listReady=false;
+
+alert('登録商品の読み込みに失敗しました。上書きを防ぐため登録を停止します。');
+
+}
+
+}
+
+function saveProducts(next){
+
+if(!listReady){
+
+alert('保存データを読み込めないため登録できません');
+
+return false;
+
+}
+
+try{
+
+localStorage.setItem(listKey,JSON.stringify(next));
+
+products=next;
+
+return true;
+
+}catch(e){
+
+alert('商品の保存に失敗しました');
+
+return false;
+
+}
+
+}
+
 function openOffmall(){
 
 saveData();
 
-window.open(
-
-'https://netmall.hardoff.co.jp/',
-
-'_blank',
-
-'noopener'
-
-);
+window.open('https://netmall.hardoff.co.jp/','_blank','noopener');
 
 }
 
-function openDiscount(){
+function openUrl(url){
 
-saveData();
+try{
 
-window.open(
+const parsed=new URL(url);
 
-'https://netmall.hardoff.co.jp/',
+if(!['http:','https:'].includes(parsed.protocol))throw new Error();
 
-'_blank',
+window.open(parsed.href,'_blank','noopener');
 
-'noopener'
+}catch(e){
 
-);
+alert('正しい商品URLを入力してください');
+
+}
 
 }
 
@@ -328,25 +402,9 @@ return;
 
 }
 
-try{
-
-const parsed=new URL(url);
-
-if(!['https:','http:'].includes(parsed.protocol)){
-
-throw new Error();
-
-}
-
 saveData();
 
-window.open(parsed.href,'_blank','noopener');
-
-}catch(e){
-
-alert('正しい商品URLを入力してください');
-
-}
+openUrl(url);
 
 }
 
@@ -380,69 +438,35 @@ window.open(urls[site],'_blank','noopener');
 
 }
 
-function calculate(silent=false){
+function getCalculation(data){
 
-const fields=[
+const fields=['cost','buyship','price','fee','shipping','target'];
 
-'cost',
+if(fields.some(id=>{
 
-'buyship',
+const v=String(data[id]??'');
 
-'price',
+return v.trim()===''||
 
-'fee',
+!Number.isSafeInteger(Number(v))||
 
-'shipping',
+Number(v)<0;
 
-'target'
+}))return null;
 
-];
+const cost=Number(data.cost);
 
-const values=fields.map(id=>el(id).value);
+const buyship=Number(data.buyship);
 
-if(values.some(v=>
+const price=Number(data.price);
 
-v.trim()===''||
+const fee=Number(data.fee);
 
-!Number.isFinite(Number(v))||
+const shipping=Number(data.shipping);
 
-Number(v)<0||
+const target=Number(data.target);
 
-!Number.isInteger(Number(v))
-
-)||Number(el('price').value)<=0){
-
-el('result').textContent='---';
-
-el('result').style.color='';
-
-el('details').hidden=true;
-
-if(!silent){
-
-alert('価格と送料を正しく入力してください');
-
-}
-
-return;
-
-}
-
-const [
-
-cost,
-
-buyship,
-
-price,
-
-fee,
-
-shipping,
-
-target
-
-]=values.map(Number);
+if(price<=0||fee>100)return null;
 
 const feeAmount=Math.ceil(price*fee/100);
 
@@ -454,35 +478,51 @@ const margin=profit/price*100;
 
 const maxCost=price-feeAmount-buyship-shipping-target;
 
-el('result').style.color=
+return {cost,buyship,price,fee,shipping,target,feeAmount,totalCost,profit,margin,maxCost};
 
-profit>=target?'#16803c':'#dc2626';
+}
 
-el('result').textContent=
+function calculate(silent=false){
 
-'予想利益 '+yen(profit)+'\n'+
+const c=getCalculation(getData());
 
-(profit>=target?'利益条件クリア':'利益条件未達');
+if(!c){
 
-el('margin').textContent=margin.toFixed(1)+'%';
+el('result').textContent='---';
 
-el('feeAmount').textContent=yen(feeAmount);
+el('result').style.color='';
 
-el('totalCost').textContent=yen(totalCost);
+el('details').hidden=true;
 
-el('maxCost').textContent=
+if(!silent)alert('価格と送料を正しく入力してください');
 
-maxCost<0?'仕入れ不可':yen(maxCost);
+return null;
+
+}
+
+el('result').style.color=c.profit>=c.target?'#16803c':'#dc2626';
+
+el('result').textContent='予想利益 '+yen(c.profit)+'\n'+
+
+(c.profit>=c.target?'利益条件クリア':'利益条件未達');
+
+el('margin').textContent=c.margin.toFixed(1)+'%';
+
+el('feeAmount').textContent=yen(c.feeAmount);
+
+el('totalCost').textContent=yen(c.totalCost);
+
+el('maxCost').textContent=c.maxCost<0?'仕入れ不可':yen(c.maxCost);
 
 el('details').hidden=false;
 
 saveData();
 
+return c;
+
 }
 
-function resetData(){
-
-if(!confirm('入力内容をリセットしますか？'))return;
+function clearForm(){
 
 el('productUrl').value='';
 
@@ -500,6 +540,10 @@ el('shipping').value='750';
 
 el('target').value='2000';
 
+editingId=null;
+
+el('registerButton').textContent='＋ 仕入れ候補を登録する';
+
 el('result').textContent='---';
 
 el('result').style.color='';
@@ -507,6 +551,262 @@ el('result').style.color='';
 el('details').hidden=true;
 
 saveData();
+
+}
+
+function resetData(){
+
+if(!confirm('入力内容をリセットしますか？登録済みの商品は残ります。'))return;
+
+clearForm();
+
+}
+
+function registerProduct(){
+
+const data=getData();
+
+if(!data.keyword.trim()){
+
+alert('商品名・型番を入力してください');
+
+return;
+
+}
+
+if(!calculate())return;
+
+if(data.productUrl.trim()){
+
+try{
+
+const url=new URL(data.productUrl);
+
+if(!['http:','https:'].includes(url.protocol))throw new Error();
+
+}catch(e){
+
+alert('商品URLを確認してください');
+
+return;
+
+}
+
+}
+
+const existing=products.find(p=>p.id===editingId);
+
+const item={
+
+id:existing?existing.id:Date.now().toString()+'-'+Math.random().toString(36).slice(2),
+
+created:existing?existing.created:Date.now(),
+
+data:data
+
+};
+
+const next=existing
+
+?products.map(p=>p.id===editingId?item:p)
+
+:[...products,item];
+
+if(!saveProducts(next))return;
+
+alert(existing?'商品を更新しました':'仕入れ候補を登録しました');
+
+clearForm();
+
+renderList();
+
+el('listSection').scrollIntoView({behavior:'smooth'});
+
+}
+
+function editProduct(id){
+
+const p=products.find(item=>item.id===id);
+
+if(!p)return;
+
+if(el('keyword').value.trim()||el('cost').value||el('price').value){
+
+if(!confirm('現在の入力内容を保存商品の内容に置き換えますか？'))return;
+
+}
+
+ids.forEach(key=>{
+
+if(p.data[key]!==undefined)el(key).value=p.data[key];
+
+});
+
+editingId=id;
+
+el('registerButton').textContent='商品情報を更新する';
+
+calculate(true);
+
+saveData();
+
+el('calculator').scrollIntoView({behavior:'smooth'});
+
+}
+
+function deleteProduct(id){
+
+if(!confirm('この仕入れ候補を削除しますか？'))return;
+
+const next=products.filter(p=>p.id!==id);
+
+if(!saveProducts(next))return;
+
+if(editingId===id)clearForm();
+
+renderList();
+
+}
+
+function makeText(tag,text,className){
+
+const node=document.createElement(tag);
+
+node.textContent=text;
+
+if(className)node.className=className;
+
+return node;
+
+}
+
+function makeButton(text,className,action){
+
+const button=makeText('button',text,className);
+
+button.addEventListener('click',action);
+
+return button;
+
+}
+
+function renderList(){
+
+const all=products.map(p=>({
+
+...p,
+
+calc:getCalculation(p.data)
+
+})).filter(p=>p.calc);
+
+const filter=el('filter').value;
+
+const sort=el('sort').value;
+
+let list=all.filter(p=>{
+
+if(filter==='2000')return p.calc.profit>=2000;
+
+if(filter==='target')return p.calc.profit>=p.calc.target;
+
+return true;
+
+});
+
+list.sort((a,b)=>{
+
+if(sort==='margin')return b.calc.margin-a.calc.margin;
+
+if(sort==='new')return b.created-a.created;
+
+if(sort==='cost')return a.calc.totalCost-b.calc.totalCost;
+
+return b.calc.profit-a.calc.profit;
+
+});
+
+const totalCost=list.reduce((sum,p)=>sum+p.calc.totalCost,0);
+
+const totalProfit=list.reduce((sum,p)=>sum+p.calc.profit,0);
+
+const summary=el('summary');
+
+summary.replaceChildren();
+
+summary.append(
+
+makeText('div','登録商品：'+products.length+'件'),
+
+makeText('div','表示商品：'+list.length+'件'),
+
+makeText('div','表示商品の合計仕入れ額：'+yen(totalCost)),
+
+makeText('div','表示商品の合計予想利益：'+yen(totalProfit))
+
+);
+
+const root=el('productList');
+
+root.replaceChildren();
+
+if(!list.length){
+
+root.append(makeText('p','表示する商品がありません','note'));
+
+return;
+
+}
+
+list.forEach((p,i)=>{
+
+const c=p.calc;
+
+const card=document.createElement('div');
+
+card.className='item';
+
+card.append(
+
+makeText('h3',(i+1)+'位　'+p.data.keyword),
+
+makeText('p','仕入れ価格：'+yen(c.cost)),
+
+makeText('p','仕入れ送料：'+yen(c.buyship)),
+
+makeText('p','販売予定：'+yen(c.price)),
+
+makeText('div','予想利益 '+yen(c.profit),'profit '+(c.profit>=c.target?'positive':'negative')),
+
+makeText('p','利益率：'+c.margin.toFixed(1)+'%'),
+
+makeText('p','仕入れ上限：'+(c.maxCost<0?'仕入れ不可':yen(c.maxCost)))
+
+);
+
+const actions=document.createElement('div');
+
+actions.className='actions';
+
+if(p.data.productUrl){
+
+actions.append(makeButton('商品ページ','offmall',()=>openUrl(p.data.productUrl)));
+
+}
+
+actions.append(
+
+makeButton('編集','paypay',()=>editProduct(p.id)),
+
+makeButton('削除','delete',()=>deleteProduct(p.id))
+
+);
+
+card.append(actions);
+
+root.append(card);
+
+});
 
 }
 
@@ -532,7 +832,11 @@ calculate(true);
 
 loadData();
 
+loadProducts();
+
 calculate(true);
+
+renderList();
 
 </script>
 
