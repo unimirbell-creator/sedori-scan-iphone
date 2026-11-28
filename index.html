@@ -1020,5 +1020,432 @@ judge();
 })();
 </script>
 
+<script>
+// v1.7 商品別相場保存・ランク管理
+(function(){
+
+const marketIds=Array.from(
+{length:10},
+(_,i)=>'marketPrice'+(i+1)
+);
+
+marketIds.push(
+'marketCompetition',
+'marketSold'
+);
+
+function captureMarket(){
+const data={};
+marketIds.forEach(id=>{
+data[id]=el(id).value;
+});
+return data;
+}
+
+function refreshJudge(){
+el('judgeButton').click();
+}
+
+function restoreMarket(data){
+marketIds.forEach(id=>{
+el(id).value=data?.[id]??'';
+});
+
+el('marketCompetition').dispatchEvent(
+new Event('input',{bubbles:true})
+);
+
+refreshJudge();
+}
+
+function readCount(value){
+const raw=String(value??'').trim();
+
+if(!/^\d+$/.test(raw))return null;
+
+const n=Number(raw);
+
+return Number.isSafeInteger(n)?n:null;
+}
+
+function getRank(p){
+
+const c=getCalculation(p.data);
+
+const active=readCount(
+p.market?.marketCompetition
+);
+
+const sold=readCount(
+p.market?.marketSold
+);
+
+const ratio=active===null||sold===null
+?null:sold/Math.max(1,active);
+
+const speed=ratio===null?'未判定':
+ratio>=1?'高い':
+ratio>=0.5?'普通':'低い';
+
+let rank='未判定';
+let order=0;
+let color='#64748b';
+
+if(c&&c.profit<c.target){
+rank='C：見送り';
+order=1;
+color='#dc2626';
+}else if(c&&ratio!==null){
+
+if(c.profit>=5000&&ratio>=1){
+rank='S：優先仕入れ';
+order=4;
+color='#16803c';
+}else if(c.profit>=2000&&ratio>=1){
+rank='A：仕入れ推奨';
+order=3;
+color='#16803c';
+}else{
+rank='B：仕入れ検討';
+order=2;
+color='#b45309';
+}
+
+}
+
+return {
+rank,order,color,active,sold,ratio,speed
+};
+
+}
+
+let registering=false;
+
+const oldRegister=registerProduct;
+
+registerProduct=function(){
+
+registering=true;
+
+try{
+oldRegister();
+}finally{
+registering=false;
+}
+
+};
+
+const oldSave=saveProducts;
+
+saveProducts=function(next){
+
+if(registering){
+
+const market=captureMarket();
+
+next=next.map(p=>{
+
+const previous=products.find(
+item=>item.id===p.id
+);
+
+if(!previous||p!==previous){
+return {...p,market:{...market}};
+}
+
+return p;
+
+});
+
+}
+
+return oldSave(next);
+
+};
+
+const oldEdit=editProduct;
+
+editProduct=function(id){
+
+const p=products.find(
+item=>item.id===id
+);
+
+if(!p)return;
+
+const before=captureMarket();
+const oldId=editingId;
+const oldKeyword=el('keyword').value;
+
+const oldConfirm=window.confirm;
+let cancelled=false;
+
+window.confirm=function(message){
+const result=oldConfirm.call(
+window,message
+);
+if(!result)cancelled=true;
+return result;
+};
+
+try{
+oldEdit(id);
+}finally{
+window.confirm=oldConfirm;
+}
+
+if(cancelled){
+restoreMarket(before);
+return;
+}
+
+if(editingId===id){
+restoreMarket(p.market);
+}else if(editingId===oldId&&
+el('keyword').value===oldKeyword){
+restoreMarket(before);
+}
+
+};
+
+const oldClear=clearForm;
+
+clearForm=function(){
+oldClear();
+refreshJudge();
+};
+
+const oldApply=el('applyMarket').onclick;
+
+el('applyMarket').onclick=function(){
+oldApply.call(this);
+refreshJudge();
+};
+
+el('clearMarket').addEventListener(
+'click',refreshJudge
+);
+
+el('sort').append(
+new Option('仕入れランクが高い順','rank')
+);
+
+el('filter').append(
+new Option('S・Aランクのみ','sa'),
+new Option('Sランクのみ','s'),
+new Option('未判定の商品','unknown')
+);
+
+renderList=function(){
+
+const all=products.map(p=>({
+...p,
+calc:getCalculation(p.data),
+judge:getRank(p)
+})).filter(p=>p.calc);
+
+const filter=el('filter').value;
+const sort=el('sort').value;
+
+let list=all.filter(p=>{
+
+if(filter==='2000')
+return p.calc.profit>=2000;
+
+if(filter==='target')
+return p.calc.profit>=p.calc.target;
+
+if(filter==='sa')
+return p.judge.order>=3;
+
+if(filter==='s')
+return p.judge.order===4;
+
+if(filter==='unknown')
+return p.judge.order===0;
+
+return true;
+
+});
+
+list.sort((a,b)=>{
+
+if(sort==='rank')
+return b.judge.order-a.judge.order
+||b.calc.profit-a.calc.profit;
+
+if(sort==='margin')
+return b.calc.margin-a.calc.margin;
+
+if(sort==='new')
+return b.created-a.created;
+
+if(sort==='cost')
+return a.calc.totalCost-b.calc.totalCost;
+
+return b.calc.profit-a.calc.profit;
+
+});
+
+const totalCost=list.reduce(
+(sum,p)=>sum+p.calc.totalCost,0
+);
+
+const totalProfit=list.reduce(
+(sum,p)=>sum+p.calc.profit,0
+);
+
+const sCount=all.filter(
+p=>p.judge.order===4
+).length;
+
+const aCount=all.filter(
+p=>p.judge.order===3
+).length;
+
+el('summary').replaceChildren(
+
+makeText('div',
+'登録商品：'+products.length+'件'),
+
+makeText('div',
+'Sランク：'+sCount+'件'),
+
+makeText('div',
+'Aランク：'+aCount+'件'),
+
+makeText('div',
+'表示商品：'+list.length+'件'),
+
+makeText('div',
+'合計仕入れ額：'+yen(totalCost)),
+
+makeText('div',
+'合計予想利益：'+yen(totalProfit))
+
+);
+
+const root=el('productList');
+
+root.replaceChildren();
+
+if(!list.length){
+
+root.append(
+makeText('p',
+'表示する商品がありません','note')
+);
+
+return;
+
+}
+
+list.forEach((p,i)=>{
+
+const c=p.calc;
+const j=p.judge;
+
+const card=document.createElement('div');
+card.className='item';
+
+const rank=makeText('div',j.rank);
+
+rank.style.color=j.color;
+rank.style.fontWeight='bold';
+rank.style.fontSize='20px';
+rank.style.marginBottom='10px';
+
+card.append(
+
+makeText('h3',
+(i+1)+'位　'+p.data.keyword),
+
+rank,
+
+makeText('p',
+'仕入れ価格：'+yen(c.cost)),
+
+makeText('p',
+'仕入れ送料：'+yen(c.buyship)),
+
+makeText('p',
+'販売予定：'+yen(c.price)),
+
+makeText('div',
+'予想利益 '+yen(c.profit),
+'profit '+(
+c.profit>=c.target?'positive':'negative'
+)),
+
+makeText('p',
+'利益率：'+c.margin.toFixed(1)+'%'),
+
+makeText('p',
+'仕入れ上限：'+(
+c.maxCost<0?'仕入れ不可':yen(c.maxCost)
+)),
+
+makeText('p',
+'販売中の競合数：'+(
+j.active===null?'未調査':j.active+'件'
+)),
+
+makeText('p',
+'直近30日の成約数：'+(
+j.sold===null?'未調査':j.sold+'件'
+)),
+
+makeText('p',
+'需給比率：'+(
+j.ratio===null?'---':j.ratio.toFixed(2)+'倍'
+)),
+
+makeText('p',
+'販売見込み：'+j.speed)
+
+);
+
+const actions=document.createElement('div');
+
+actions.className='actions';
+
+if(p.data.productUrl){
+
+actions.append(
+makeButton('商品ページ','offmall',
+()=>openUrl(p.data.productUrl))
+);
+
+}
+
+actions.append(
+
+makeButton('編集','paypay',
+()=>editProduct(p.id)),
+
+makeButton('削除','delete',
+()=>deleteProduct(p.id))
+
+);
+
+card.append(actions);
+root.append(card);
+
+});
+
+};
+
+document.querySelector('header p').textContent=
+'iPhone版 v1.7';
+
+document.querySelector('main > p.note').textContent=
+'せどりスキャンPRO iPhone v1.7';
+
+renderList();
+refreshJudge();
+
+})();
+</script>
+
 </body>
 </html>
