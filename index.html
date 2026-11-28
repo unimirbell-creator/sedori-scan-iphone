@@ -1447,5 +1447,67 @@ refreshJudge();
 })();
 </script>
 
+<script>
+// v1.7.1 起動時の一覧表示修正
+(function(){
+
+function refreshScreen(){
+
+if(document.visibilityState==='hidden'){
+return;
+}
+
+renderList();
+
+const button=el('judgeButton');
+
+if(button){
+button.click();
+}
+
+}
+
+function refreshAfterLaunch(){
+
+refreshScreen();
+
+setTimeout(refreshScreen,300);
+
+setTimeout(refreshScreen,1000);
+
+}
+
+window.addEventListener(
+'load',refreshAfterLaunch
+);
+
+window.addEventListener(
+'pageshow',refreshAfterLaunch
+);
+
+window.addEventListener(
+'focus',refreshAfterLaunch
+);
+
+document.addEventListener(
+'visibilitychange',function(){
+
+if(document.visibilityState==='visible'){
+refreshAfterLaunch();
+}
+
+});
+
+document.querySelector('header p').textContent=
+'iPhone版 v1.7.1';
+
+document.querySelector('main > p.note').textContent=
+'せどりスキャンPRO iPhone v1.7.1';
+
+refreshAfterLaunch();
+
+})();
+</script>
+
 </body>
 </html>
