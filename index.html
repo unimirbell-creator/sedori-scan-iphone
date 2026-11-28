@@ -871,5 +871,154 @@ document.querySelector('main > p.note').textContent=
 
 })();
 </script>
+  
+<script>
+(function(){
+
+const panel=document.createElement('section');
+
+panel.id='judgmentPanel';
+
+panel.innerHTML=`
+<h2>総合仕入れ判定</h2>
+<div id="judgeRank" style="font-size:26px;font-weight:bold;text-align:center;padding:15px">未判定</div>
+<div class="detail">
+<div><span>予想利益</span><strong id="judgeProfit">---</strong></div>
+<div><span>販売中の競合数</span><strong id="judgeActive">---</strong></div>
+<div><span>直近30日の成約数</span><strong id="judgeSold">---</strong></div>
+<div><span>需給比率</span><strong id="judgeRatio">---</strong></div>
+<div><span>販売見込み</span><strong id="judgeSpeed">---</strong></div>
+</div>
+<p id="judgeMessage" class="note"></p>
+<button class="calc" id="judgeButton">総合判定する</button>
+<p class="note">販売見込みは成約数と競合数から算出した参考値です。</p>
+`;
+
+document.getElementById('calculator')
+.after(panel);
+
+function findField(pattern){
+const labels=Array.from(
+document.querySelectorAll('label')
+);
+
+const label=labels.find(l=>
+pattern.test(l.textContent)
+);
+
+if(!label)return null;
+
+return label.control
+||label.querySelector('input,select')
+||label.nextElementSibling;
+}
+
+function readField(field){
+if(!field)return null;
+
+const raw=String(field.value??'').trim();
+
+if(!/^\d+$/.test(raw))return null;
+
+const n=Number(raw);
+
+return Number.isSafeInteger(n)?n:null;
+}
+
+function judge(){
+
+const active=readField(
+findField(/販売中.*競合数/)
+);
+
+const sold=readField(
+findField(/直近30日.*成約/)
+);
+
+const c=getCalculation(getData());
+
+const rank=el('judgeRank');
+
+el('judgeProfit').textContent=
+c?yen(c.profit):'未計算';
+
+el('judgeActive').textContent=
+active===null?'未調査':active+'件';
+
+el('judgeSold').textContent=
+sold===null?'未調査':sold+'件';
+
+let ratio=null;
+let speed='未判定';
+
+if(active!==null&&sold!==null){
+ratio=sold/Math.max(1,active);
+
+speed=ratio>=1?'高い':
+ratio>=0.5?'普通':'低い';
+}
+
+el('judgeRatio').textContent=
+ratio===null?'---':ratio.toFixed(2)+'倍';
+
+el('judgeSpeed').textContent=speed;
+
+let text='未判定';
+let color='#64748b';
+let message='利益と成約・競合データを入力してください。';
+
+if(c&&c.profit<c.target){
+
+text='C：見送り';
+color='#dc2626';
+message='目標利益に達していません。';
+
+}else if(c&&ratio!==null){
+
+if(c.profit>=5000&&ratio>=1){
+
+text='S：優先仕入れ';
+color='#16803c';
+message='利益と需給条件が良好です。';
+
+}else if(c.profit>=2000&&ratio>=1){
+
+text='A：仕入れ推奨';
+color='#16803c';
+message='利益と需給条件をクリアしています。';
+
+}else{
+
+text='B：仕入れ検討';
+color='#b45309';
+message='販売期間や利益条件を慎重に確認してください。';
+
+}
+
+}
+
+rank.textContent=text;
+rank.style.color=color;
+
+el('judgeMessage').textContent=message;
+
+}
+
+el('judgeButton').addEventListener('click',judge);
+
+document.addEventListener('input',judge);
+document.addEventListener('change',judge);
+
+document.querySelector('header p').textContent=
+'iPhone版 v1.6';
+
+document.querySelector('main > p.note').textContent=
+'せどりスキャンPRO iPhone v1.6';
+
+judge();
+
+})();
+</script>
+
 </body>
 </html>
