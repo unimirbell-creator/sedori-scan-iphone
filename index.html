@@ -1,0 +1,189 @@
+ <!DOCTYPE html>
+
+<html lang="ja">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<meta name="apple-mobile-web-app-capable" content="yes">
+
+<title>せどりスキャンPRO</title>
+
+<style>
+
+*{box-sizing:border-box}
+
+body{margin:0;background:#f1f5f9;color:#172033;font-family:-apple-system,BlinkMacSystemFont,sans-serif}
+
+header{background:#14243b;color:white;padding:24px 16px;text-align:center}
+
+h1{font-size:23px;margin:0}
+
+header p{font-size:13px;color:#cbd5e1}
+
+main{max-width:600px;margin:auto;padding:15px}
+
+section{background:white;padding:18px;border-radius:14px;margin-bottom:15px;box-shadow:0 2px 8px #0000000d}
+
+h2{font-size:18px;margin-top:0}
+
+label{display:block;font-size:14px;font-weight:bold;margin-top:12px}
+
+input,select{width:100%;padding:13px;margin-top:6px;border:1px solid #cbd5e1;border-radius:8px;font-size:16px;background:white}
+
+button{width:100%;padding:15px;border:0;border-radius:9px;color:white;font-size:16px;font-weight:bold;margin-top:10px;cursor:pointer}
+
+.offmall{background:#16803c}
+
+.mercari{background:#ef4444}
+
+.auction{background:#c58b00}
+
+.paypay{background:#2563eb}
+
+.calc{background:#14243b}
+
+#result{text-align:center;font-size:24px;font-weight:bold;padding:15px;white-space:pre-line}
+
+.note{font-size:12px;color:#64748b;line-height:1.6}
+
+</style>
+
+</head>
+
+<body>
+
+<header>
+
+<h1>せどりスキャンPRO</h1>
+
+<p>iPhone版 v1.0</p>
+
+</header>
+
+<main>
+
+<section>
+
+<h2>オフモール仕入れ</h2>
+
+<button class="offmall" onclick="window.open('https://netmall.hardoff.co.jp/','_blank','noopener')">オフモールを開く</button>
+
+<p class="note">値下げ商品自動取得：今後追加予定</p>
+
+</section>
+
+<section>
+
+<h2>商品リサーチ</h2>
+
+<label>商品名・型番</label>
+
+<input id="keyword" placeholder="例：Canon A4000 IS">
+
+<button class="mercari" onclick="search('mercari')">メルカリ 売り切れ検索</button>
+
+<button class="auction" onclick="search('auction')">ヤフオク 落札相場検索</button>
+
+<button class="paypay" onclick="search('paypay')">Yahoo!フリマ 検索</button>
+
+</section>
+
+<section>
+
+<h2>利益計算</h2>
+
+<label>仕入れ価格（円）</label>
+
+<input id="cost" type="number" min="0" inputmode="numeric" placeholder="10000">
+
+<label>仕入れ送料（円）</label>
+
+<input id="buyship" type="number" min="0" value="0">
+
+<label>予想販売価格（円）</label>
+
+<input id="price" type="number" min="0" inputmode="numeric" placeholder="15000">
+
+<label>販売手数料（%）</label>
+
+<select id="fee">
+
+<option value="10">メルカリ 10%</option>
+
+<option value="10">ヤフオク 10%</option>
+
+<option value="5">Yahoo!フリマ 5%</option>
+
+</select>
+
+<label>発送送料（円）</label>
+
+<input id="shipping" type="number" min="0" value="750">
+
+<button class="calc" onclick="calculate()">利益を計算する</button>
+
+<div id="result">---</div>
+
+</section>
+
+<p class="note" style="text-align:center">せどりスキャンPRO iPhone v1.0</p>
+
+</main>
+
+<script>
+
+function search(site){
+
+const q=document.getElementById('keyword').value.trim();
+
+if(!q){alert('商品名・型番を入力してください');return}
+
+const k=encodeURIComponent(q);
+
+const urls={
+
+mercari:'https://jp.mercari.com/search?keyword='+k+'&status=sold_out',
+
+auction:'https://auctions.yahoo.co.jp/closedsearch/closedsearch?p='+k,
+
+paypay:'https://paypayfleamarket.yahoo.co.jp/search/'+k
+
+};
+
+window.open(urls[site],'_blank','noopener');
+
+}
+
+function calculate(){
+
+const ids=['cost','buyship','price','fee','shipping'];
+
+const values=ids.map(id=>document.getElementById(id).value);
+
+if(values.some(v=>v.trim()===''||!Number.isFinite(Number(v))||Number(v)<0)){
+
+alert('価格と送料を正しく入力してください');return;
+
+}
+
+const [cost,buyship,price,fee,shipping]=values.map(Number);
+
+const profit=price-Math.ceil(price*fee/100)-cost-buyship-shipping;
+
+const result=document.getElementById('result');
+
+result.style.color=profit>=2000?'#16803c':'#dc2626';
+
+result.textContent='予想利益 '+profit.toLocaleString('ja-JP')+'円\n'+(profit>=2000?'利益条件クリア':'利益条件未達');
+
+}
+
+</script>
+
+</body>
+
+</html>
