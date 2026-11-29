@@ -3572,11 +3572,11 @@ el('bulkWarning').textContent +=
 };
 
 document.querySelector('header p')
-.textContent = 'iPhone版 v2.5.0';
+.textContent = 'iPhone版 v2.5.1';
 
 document.querySelector('main > p.note')
 .textContent =
-'せどりスキャンPRO iPhone v2.5.0';
+'せどりスキャンPRO iPhone v2.5.1';
 
 })();
 </script>
@@ -3711,6 +3711,56 @@ document.querySelector('main > p.note')
     "Yahoo!フリマ 販売中検索",
     "#315be0",
     "https://paypayfleamarket.yahoo.co.jp/search/"
+  );
+
+})();
+</script>
+
+<script>
+/* v2.5.1 検索条件の改善 */
+(function(){
+
+  const buttons = Array.from(
+    document.querySelectorAll("button")
+  );
+
+  function updateSearch(label,createUrl){
+
+    const button = buttons.find(b =>
+      b.textContent.trim() === label
+    );
+
+    if(!button) return;
+
+    button.onclick = function(){
+
+      const keyword = el("keyword").value.trim();
+
+      if(!keyword){
+        alert("商品名・型番を入力してください。");
+        return;
+      }
+
+      window.open(
+        createUrl(encodeURIComponent(keyword)),
+        "_blank"
+      );
+
+    };
+  }
+
+  updateSearch(
+    "メルカリ 売り切れ検索",
+    keyword =>
+      "https://jp.mercari.com/search?keyword=" +
+      keyword + "&status=sold_out"
+  );
+
+  updateSearch(
+    "Yahoo!フリマ 販売中検索",
+    keyword =>
+      "https://paypayfleamarket.yahoo.co.jp/search/" +
+      keyword + "?open=1"
   );
 
 })();
