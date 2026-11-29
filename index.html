@@ -2576,5 +2576,202 @@ document.querySelector('main > p.note').textContent =
 
 })();
 </script>
+  <script>
+// v2.1 商品URL自動抽出
+(function(){
+
+const urlLabel = document.createElement('label');
+urlLabel.textContent = '商品URL';
+
+const urlInput = document.createElement('input');
+urlInput.id = 'bulkUrl';
+urlInput.type = 'url';
+urlInput.placeholder = '商品URLを自動抽出';
+
+const urlStatus = document.createElement('p');
+urlStatus.id = 'bulkUrlStatus';
+urlStatus.className = 'note';
+
+el('bulkName').after(
+urlLabel,urlInput,urlStatus
+);
+
+function validProductUrl(value){
+
+try{
+
+const url = new URL(value);
+
+if(
+url.protocol !== 'https:' ||
+url.hostname !== 'netmall.hardoff.co.jp' ||
+!/^\/product\/\d+\/?$/.test(url.pathname)
+){
+return '';
+}
+
+url.search = '';
+url.hash = '';
+
+return url.href.replace(/\/$/,'');
+
+}catch(e){
+
+return '';
+
+}
+
+}
+
+const oldAnalyze = el('bulkAnalyze').onclick;
+
+el('bulkAnalyze').onclick = function(){
+
+oldAnalyze.call(this);
+
+el('bulkUrl').value = '';
+el('bulkUrlStatus').textContent = '';
+
+const raw = el('bulkText').value.trim();
+
+if(!raw)return;
+
+const matches = raw.match(
+/https?:\/\/[^\s<>"'）】、]+/gi
+) || [];
+
+const urls = [...new Set(
+matches.map(validProductUrl).filter(Boolean)
+)];
+
+if(urls.length === 1){
+
+el('bulkUrl').value = urls[0];
+
+el('bulkUrlStatus').textContent =
+'商品URLを自動抽出しました。';
+
+}else if(urls.length > 1){
+
+el('bulkUrlStatus').textContent =
+'複数の商品URLがあります。正しいURLを入力してください。';
+
+}else{
+
+el('bulkUrlStatus').textContent =
+'商品URLが見つかりません。必要に応じて入力してください。';
+
+}
+
+};
+
+el('bulkApply').onclick = function(){
+
+const name = el('bulkName').value.trim();
+const cost = el('bulkCost').value.trim();
+const rawUrl = el('bulkUrl').value.trim();
+
+const url = rawUrl
+? validProductUrl(rawUrl)
+: '';
+
+if(!name){
+
+alert('商品名を確認してください');
+return;
+
+}
+
+if(
+!/^\d+$/.test(cost) ||
+!Number.isSafeInteger(Number(cost)) ||
+Number(cost)<=0
+){
+
+alert('税込仕入れ価格を確認してください');
+return;
+
+}
+
+if(rawUrl && !url){
+
+alert('オフモールの商品URLを確認してください');
+return;
+
+}
+
+if(editingId !== null){
+
+alert('登録商品の編集中です。編集を終了してから反映してください。');
+return;
+
+}
+
+if(!confirm(
+'商品名・税込価格・商品URLを反映しますか？\n現在の商品情報と相場入力が置き換わる場合があります。'
+))return;
+
+if(el('keyword').value !== name ||
+el('productUrl').value !== url){
+
+el('clearMarket').click();
+
+if(
+Array.from(
+document.querySelectorAll('#marketPrices input, #marketCompetition, #marketSold')
+).some(field=>field.value !== '')
+){
+
+alert('相場入力をクリアしてから反映してください');
+return;
+
+}
+
+el('price').value = '';
+el('buyship').value = '0';
+
+}
+
+const fields = {
+keyword:name,
+cost:cost,
+productUrl:url
+};
+
+Object.entries(fields).forEach(([id,value])=>{
+
+el(id).value = value;
+
+el(id).dispatchEvent(
+new Event('input',{bubbles:true})
+);
+
+el(id).dispatchEvent(
+new Event('change',{bubbles:true})
+);
+
+});
+
+saveData();
+calculate(true);
+el('judgeButton').click();
+
+alert('仕入れ情報に反映しました');
+
+el('keyword').scrollIntoView({
+behavior:'smooth',
+block:'center'
+});
+
+};
+
+document.querySelector('header p').textContent =
+'iPhone版 v2.1.0';
+
+document.querySelector('main > p.note').textContent =
+'せどりスキャンPRO iPhone v2.1.0';
+
+})();
+</script>
 </body>
 </html>
