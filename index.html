@@ -3572,11 +3572,11 @@ el('bulkWarning').textContent +=
 };
 
 document.querySelector('header p')
-.textContent = 'iPhone版 v2.4.0';
+.textContent = 'iPhone版 v2.5.0';
 
 document.querySelector('main > p.note')
 .textContent =
-'せどりスキャンPRO iPhone v2.4.0';
+'せどりスキャンPRO iPhone v2.5.0';
 
 })();
 </script>
@@ -3631,6 +3631,87 @@ document.querySelector('main > p.note')
 
     return originalRegister.apply(this,arguments);
   };
+
+})();
+</script>
+
+<script>
+/* v2.5.0 販売中検索機能 */
+(function(){
+
+  const buttons = Array.from(
+    document.querySelectorAll("button")
+  );
+
+  const mercari = buttons.find(b =>
+    b.textContent.trim() === "メルカリ 販売中検索"
+  );
+
+  const flea = buttons.find(b =>
+    b.textContent.trim() === "Yahoo!フリマ 売り切れ検索"
+  );
+
+  if(!mercari || !flea) return;
+
+  const area = document.createElement("div");
+  area.style.marginTop = "12px";
+  area.style.marginBottom = "16px";
+
+  const heading = document.createElement("h3");
+  heading.textContent = "販売中・競合リサーチ";
+  heading.style.fontSize = "16px";
+
+  area.appendChild(heading);
+  flea.after(area);
+
+  area.appendChild(mercari);
+
+  function addSearchButton(label,color,url){
+
+    const button = document.createElement("button");
+
+    button.type = "button";
+    button.textContent = label;
+    button.style.width = "100%";
+    button.style.background = color;
+    button.style.color = "#ffffff";
+    button.style.marginTop = "8px";
+    button.style.padding = "15px";
+    button.style.border = "none";
+    button.style.borderRadius = "10px";
+    button.style.fontSize = "16px";
+    button.style.fontWeight = "bold";
+
+    button.onclick = function(){
+
+      const keyword = el("keyword").value.trim();
+
+      if(!keyword){
+        alert("商品名・型番を入力してください。");
+        return;
+      }
+
+      window.open(
+        url + encodeURIComponent(keyword),
+        "_blank"
+      );
+
+    };
+
+    area.appendChild(button);
+  }
+
+  addSearchButton(
+    "ヤフオク 出品中検索",
+    "#bd902e",
+    "https://auctions.yahoo.co.jp/search/search?p="
+  );
+
+  addSearchButton(
+    "Yahoo!フリマ 販売中検索",
+    "#315be0",
+    "https://paypayfleamarket.yahoo.co.jp/search/"
+  );
 
 })();
 </script>
