@@ -1778,5 +1778,200 @@ updateBackupStatus();
 })();
 </script>
 
+<script>
+// v1.9 商品情報入力サポート
+(function(){
+
+const style=document.createElement('style');
+
+style.textContent=`
+.quickActions{
+display:flex;
+gap:8px;
+margin:6px 0 12px;
+}
+.quickActions button{
+flex:1;
+width:auto;
+min-width:0;
+padding:10px;
+font-size:13px;
+margin-top:0;
+background:#475569;
+}
+`;
+
+document.head.appendChild(style);
+
+function updateField(id,value){
+
+const field=el(id);
+
+field.value=value;
+
+field.dispatchEvent(
+new Event('input',{bubbles:true})
+);
+
+field.dispatchEvent(
+new Event('change',{bubbles:true})
+);
+
+}
+
+async function pasteField(id){
+
+let value;
+
+try{
+
+value=await navigator.clipboard.readText();
+
+}catch(e){
+
+value=prompt(
+'コピーした内容をここに貼り付けてください'
+);
+
+}
+
+if(value===null)return;
+
+value=value.trim();
+
+if(!value){
+
+alert('貼り付ける内容がありません');
+return;
+
+}
+
+if(id==='productUrl'){
+
+try{
+
+const url=new URL(value);
+
+if(!['http:','https:'].includes(url.protocol)){
+throw new Error();
+}
+
+value=url.href;
+
+}catch(e){
+
+alert('商品URLをコピーしてください');
+return;
+
+}
+
+}
+
+if(id==='cost'){
+
+value=value.normalize('NFKC')
+.replace(/税込|税抜|税別/g,'')
+.replace(/[¥￥円,\s]/g,'');
+
+if(
+!/^\d+$/.test(value)||
+!Number.isSafeInteger(Number(value))
+){
+
+alert('価格だけをコピーしてください');
+return;
+
+}
+
+}
+
+if(
+el(id).value&&
+el(id).value!==value&&
+!confirm('現在の入力内容を置き換えますか？')
+){
+
+return;
+
+}
+
+updateField(id,value);
+
+}
+
+async function copyKeyword(){
+
+const value=el('keyword').value.trim();
+
+if(!value){
+
+alert('商品名・型番を入力してください');
+return;
+
+}
+
+try{
+
+await navigator.clipboard.writeText(value);
+
+alert('商品名・型番をコピーしました');
+
+}catch(e){
+
+el('keyword').focus();
+el('keyword').select();
+
+alert('選択した商品名を手動でコピーしてください');
+
+}
+
+}
+
+function addActions(id,buttons){
+
+const row=document.createElement('div');
+
+row.className='quickActions';
+
+buttons.forEach(([name,action])=>{
+
+const button=document.createElement('button');
+
+button.type='button';
+
+button.textContent=name;
+
+button.addEventListener('click',action);
+
+row.append(button);
+
+});
+
+el(id).after(row);
+
+}
+
+addActions('productUrl',[
+['URLを貼り付け',()=>pasteField('productUrl')]
+]);
+
+addActions('keyword',[
+['商品名を貼り付け',()=>pasteField('keyword')],
+['商品名をコピー',copyKeyword]
+]);
+
+addActions('cost',[
+['価格を貼り付け',()=>pasteField('cost')]
+]);
+
+document.querySelector('header p').textContent=
+'iPhone版 v1.9';
+
+document.querySelector('main > p.note').textContent=
+'せどりスキャンPRO iPhone v1.9';
+
+})();
+</script>
+
 </body>
 </html>
