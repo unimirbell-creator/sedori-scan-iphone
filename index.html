@@ -1973,5 +1973,71 @@ document.querySelector('main > p.note').textContent=
 })();
 </script>
 
+<script>
+// v1.9.1 仕入れ価格の誤認防止
+(function(){
+
+const buttons = document.querySelectorAll('.quickActions button');
+
+const oldButton = Array.from(buttons).find(
+b => b.textContent === '価格を貼り付け'
+);
+
+if(!oldButton)return;
+
+const newButton = oldButton.cloneNode(true);
+oldButton.replaceWith(newButton);
+
+newButton.addEventListener('click',async function(){
+
+let value;
+
+try{
+value = await navigator.clipboard.readText();
+}catch(e){
+value = prompt('税込価格を貼り付けてください');
+}
+
+if(value === null)return;
+
+value = value.normalize('NFKC').trim();
+
+if(/税抜|税別|税抜き|本体価格|外税/.test(value)){
+alert('税抜価格の可能性があります。税込価格を確認してから貼り付けてください。');
+return;
+}
+
+value = value
+.replace(/\(税込み?\)|税込み?/g,'')
+.replace(/[¥￥円,\s]/g,'');
+
+if(!/^\d+$/.test(value) ||
+!Number.isSafeInteger(Number(value))){
+alert('税込価格だけをコピーしてください。');
+return;
+}
+
+const field = el('cost');
+
+if(field.value && field.value !== value){
+if(!confirm('現在の仕入れ価格を置き換えますか？'))return;
+}
+
+field.value = value;
+
+field.dispatchEvent(new Event('input',{bubbles:true}));
+field.dispatchEvent(new Event('change',{bubbles:true}));
+
+});
+
+document.querySelector('header p').textContent =
+'iPhone版 v1.9.1';
+
+document.querySelector('main > p.note').textContent =
+'せどりスキャンPRO iPhone v1.9.1';
+
+})();
+</script>
+
 </body>
 </html>
