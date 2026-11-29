@@ -3136,5 +3136,405 @@ document.querySelector('main > p.note')
 
 })();
 </script>
+  <script>
+// v2.3.0 商品状態の保存・一覧表示
+(function(){
+
+const label = document.createElement('label');
+
+label.textContent = '商品状態・ランク';
+label.htmlFor = 'productCondition';
+
+const input = document.createElement('input');
+
+input.id = 'productCondition';
+input.type = 'text';
+input.placeholder = '例：Bランク・動作確認済み';
+
+const warning = document.createElement('p');
+
+warning.id = 'conditionWarning';
+warning.className = 'note';
+warning.style.color = '#dc2626';
+warning.style.fontWeight = 'bold';
+
+el('keyword').after(label,input,warning);
+
+ids.push('productCondition');
+
+function refreshCondition(){
+
+const value = input.value.trim();
+
+if(/ジャンク|JUNK/i.test(value)){
+
+warning.textContent =
+'注意：ジャンク品です。動作状態や販売相場を確認してください。';
+
+}else if(/動作未確認|要確認/.test(value)){
+
+warning.textContent =
+'注意：商品の状態を確認してください。';
+
+}else{
+
+warning.textContent = '';
+
+}
+
+}
+
+input.addEventListener('input',function(){
+
+refreshCondition();
+saveData();
+
+});
+
+input.addEventListener('change',function(){
+
+refreshCondition();
+saveData();
+
+});
+
+try{
+
+const data = JSON.parse(
+localStorage.getItem(storageKey)||'{}'
+);
+
+input.value =
+typeof data.productCondition === 'string'
+? data.productCondition
+: '';
+
+}catch(e){
+
+input.value = '';
+
+}
+
+let lastName = el('keyword').value;
+let lastUrl = el('productUrl').value;
+
+function clearChangedCondition(){
+
+const name = el('keyword').value;
+const url = el('productUrl').value;
+
+if(name!==lastName || url!==lastUrl){
+
+input.value = '';
+
+lastName = name;
+lastUrl = url;
+
+refreshCondition();
+saveData();
+
+}
+
+}
+
+el('keyword').addEventListener(
+'input',clearChangedCondition
+);
+
+el('productUrl').addEventListener(
+'input',clearChangedCondition
+);
+
+const oldApply = el('bulkApply').onclick;
+
+el('bulkApply').onclick = function(){
+
+let applied = false;
+
+const markApplied = function(){
+
+applied = true;
+
+};
+
+el('keyword').addEventListener(
+'input',markApplied
+);
+
+try{
+
+oldApply.call(this);
+
+}finally{
+
+el('keyword').removeEventListener(
+'input',markApplied
+);
+
+}
+
+if(!applied)return;
+
+input.value =
+el('bulkCondition').value.trim();
+
+lastName = el('keyword').value;
+lastUrl = el('productUrl').value;
+
+refreshCondition();
+saveData();
+
+};
+
+const oldClear = clearForm;
+
+clearForm = function(){
+
+input.value = '';
+
+oldClear();
+
+lastName = el('keyword').value;
+lastUrl = el('productUrl').value;
+
+refreshCondition();
+saveData();
+
+};
+
+const oldEdit = editProduct;
+
+editProduct = function(id){
+
+const p = products.find(
+item=>item.id===id
+);
+
+if(!p)return;
+
+const oldConfirm = window.confirm;
+
+let cancelled = false;
+
+window.confirm = function(message){
+
+const result = oldConfirm.call(
+window,message
+);
+
+if(!result)cancelled = true;
+
+return result;
+
+};
+
+try{
+
+oldEdit(id);
+
+}finally{
+
+window.confirm = oldConfirm;
+
+}
+
+if(cancelled)return;
+
+if(editingId===id){
+
+input.value =
+typeof p.data.productCondition==='string'
+? p.data.productCondition
+: '';
+
+lastName = el('keyword').value;
+lastUrl = el('productUrl').value;
+
+refreshCondition();
+saveData();
+
+input.scrollIntoView({
+behavior:'smooth',
+block:'center'
+});
+
+}
+
+};
+
+const oldMakeButton = makeButton;
+
+makeButton = function(text,className,action){
+
+const button = oldMakeButton(
+text,className,action
+);
+
+if(text==='編集'){
+
+button.dataset.conditionEdit = '1';
+
+}
+
+return button;
+
+};
+
+const oldRender = renderList;
+
+renderList = function(){
+
+oldRender();
+
+const cards = Array.from(
+el('productList').querySelectorAll('.item')
+);
+
+const originalProducts = products;
+
+const all = originalProducts.map(p=>{
+
+const c = getCalculation(p.data);
+
+const readCount = value=>{
+
+const raw = String(value??'').trim();
+
+if(!/^\d+$/.test(raw))return null;
+
+const n = Number(raw);
+
+return Number.isSafeInteger(n)?n:null;
+
+};
+
+const active = readCount(
+p.market?.marketCompetition
+);
+
+const sold = readCount(
+p.market?.marketSold
+);
+
+const ratio =
+active===null||sold===null
+?null:sold/Math.max(1,active);
+
+let order = 0;
+
+if(c && c.profit<c.target){
+
+order = 1;
+
+}else if(c && ratio!==null){
+
+order =
+c.profit>=5000 && ratio>=1 ? 4 :
+c.profit>=2000 && ratio>=1 ? 3 : 2;
+
+}
+
+return {...p,calc:c,order};
+
+}).filter(p=>p.calc);
+
+const filter = el('filter').value;
+const sort = el('sort').value;
+
+const list = all.filter(p=>{
+
+if(filter==='2000')
+return p.calc.profit>=2000;
+
+if(filter==='target')
+return p.calc.profit>=p.calc.target;
+
+if(filter==='sa')
+return p.order>=3;
+
+if(filter==='s')
+return p.order===4;
+
+if(filter==='unknown')
+return p.order===0;
+
+return true;
+
+});
+
+list.sort((a,b)=>{
+
+if(sort==='rank')
+return b.order-a.order
+||b.calc.profit-a.calc.profit;
+
+if(sort==='margin')
+return b.calc.margin-a.calc.margin;
+
+if(sort==='new')
+return b.created-a.created;
+
+if(sort==='cost')
+return a.calc.totalCost-b.calc.totalCost;
+
+return b.calc.profit-a.calc.profit;
+
+});
+
+if(cards.length!==list.length)return;
+
+cards.forEach((card,index)=>{
+
+const p = list[index];
+
+const condition =
+typeof p.data.productCondition==='string'
+?p.data.productCondition.trim()
+:'';
+
+const row = makeText(
+'p',
+'商品状態：'+(condition||'未入力')
+);
+
+row.style.fontWeight = 'bold';
+
+row.style.color =
+/ジャンク|JUNK/i.test(condition)
+?'#dc2626'
+:condition?'#172033':'#64748b';
+
+card.querySelector('h3').after(row);
+
+if(/ジャンク|JUNK/i.test(condition)){
+
+const caution = makeText(
+'p',
+'⚠ ジャンク品・動作状態要確認'
+);
+
+caution.style.color = '#dc2626';
+caution.style.fontWeight = 'bold';
+
+row.after(caution);
+
+}
+
+});
+
+};
+
+refreshCondition();
+renderList();
+
+document.querySelector('header p')
+.textContent = 'iPhone版 v2.3.0';
+
+document.querySelector('main > p.note')
+.textContent =
+'せどりスキャンPRO iPhone v2.3.0';
+
+})();
+</script>
 </body>
 </html>
