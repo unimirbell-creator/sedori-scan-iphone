@@ -3572,13 +3572,68 @@ el('bulkWarning').textContent +=
 };
 
 document.querySelector('header p')
-.textContent = 'iPhone版 v2.3.1';
+.textContent = 'iPhone版 v2.4.0';
 
 document.querySelector('main > p.note')
 .textContent =
-'せどりスキャンPRO iPhone v2.3.1';
+'せどりスキャンPRO iPhone v2.4.0';
 
 })();
 </script>
+  
+<script>
+/* v2.4.0 重複登録防止機能 */
+(function(){
+
+  function normalizeName(value){
+    return String(value || "")
+      .normalize("NFKC")
+      .toLowerCase()
+      .replace(/[\s\-‐‑–—−・_]/g,"");
+  }
+
+  const originalRegister = registerProduct;
+
+  registerProduct = function(){
+
+    const name = normalizeName(el("keyword").value);
+    const cost = Number(el("cost").value);
+
+    if(name){
+
+      const matches = products.filter(function(p){
+        return p.id !== editingId &&
+          normalizeName(p.data.keyword) === name;
+      });
+
+      if(matches.length > 0){
+
+        const details = matches.map(function(p){
+          return p.data.keyword + " / " +
+            Number(p.data.cost).toLocaleString("ja-JP") +
+            "円";
+        }).join("\n");
+
+        const samePrice = matches.some(function(p){
+          return Number(p.data.cost) === cost;
+        });
+
+        const message =
+          (samePrice
+            ? "⚠ 重複登録の可能性があります。"
+            : "⚠ 同じ商品名が登録されています。") +
+          "\n\n登録済み商品：\n" + details +
+          "\n\n別の商品として登録・更新しますか？";
+
+        if(!confirm(message)) return;
+      }
+    }
+
+    return originalRegister.apply(this,arguments);
+  };
+
+})();
+</script>
+
 </body>
 </html>
