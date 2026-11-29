@@ -2937,5 +2937,204 @@ document.querySelector('main > p.note')
 
 })();
 </script>
+  <script>
+// v2.2.0 送料自動抽出・再解析チェック
+(function(){
+
+const get = id => document.getElementById(id);
+
+const analyze = get('bulkAnalyze');
+const apply = get('bulkApply');
+const source = get('bulkText');
+
+const oldAnalyze = analyze.onclick;
+const oldApply = apply.onclick;
+
+let analyzedText = null;
+
+const label = document.createElement('label');
+label.textContent = '仕入れ送料（円）';
+
+const input = document.createElement('input');
+input.id = 'bulkBuyship';
+input.type = 'number';
+input.min = '0';
+input.step = '1';
+input.inputMode = 'numeric';
+input.placeholder = '送料不明・要確認';
+
+const status = document.createElement('p');
+status.id = 'bulkShippingStatus';
+status.className = 'note';
+
+get('bulkCost').after(label,input,status);
+
+analyze.onclick = function(){
+
+analyzedText = null;
+
+oldAnalyze.call(this);
+
+const raw = source.value.normalize('NFKC');
+
+input.value = '';
+status.textContent = '';
+
+if(!raw.trim())return;
+
+const amounts = [];
+
+const pattern =
+/(?:仕入れ送料|送料|配送料|配送費|送料別途)\s*[:：]?\s*(?:税込\s*)?([0-9][0-9,]*)\s*円/g;
+
+for(const match of raw.matchAll(pattern)){
+
+const amount = Number(
+match[1].replace(/,/g,'')
+);
+
+if(Number.isSafeInteger(amount)){
+
+amounts.push(amount);
+
+}
+
+}
+
+if(/送料無料|送料\s*[:：]?\s*無料/.test(raw)){
+
+amounts.push(0);
+
+}
+
+const unique = [...new Set(amounts)];
+
+const uncertain =
+/送料[^\n]*(?:地域|異な|変動|見積|着払|から|〜|～|税抜|別途必要)/.test(raw);
+
+if(unique.length>1 || uncertain){
+
+status.textContent =
+'送料が複数または不確定です。実際の送料を入力してください。';
+
+}else if(unique.length===1){
+
+input.value = unique[0];
+
+status.textContent = unique[0]===0
+? '送料無料を認識しました。'
+: '仕入れ送料を自動抽出しました。';
+
+}else{
+
+status.textContent =
+'送料が不明です。実際の送料を確認して入力してください。';
+
+}
+
+analyzedText = source.value;
+
+};
+
+source.addEventListener('input',function(){
+
+analyzedText = null;
+input.value = '';
+
+status.textContent =
+'文章が変更されました。再解析してください。';
+
+});
+
+apply.onclick = function(){
+
+if(
+analyzedText===null ||
+analyzedText!==source.value
+){
+
+alert('商品情報を再解析してください。');
+return;
+
+}
+
+const shipping = input.value.trim();
+
+if(
+!/^\d+$/.test(shipping) ||
+!Number.isSafeInteger(Number(shipping))
+){
+
+alert(
+'仕入れ送料を確認して入力してください。送料無料の場合は0を入力してください。'
+);
+
+return;
+
+}
+
+if(
+get('bulkUrlStatus').textContent.includes('複数') &&
+!get('bulkUrl').value.trim()
+){
+
+alert('正しい商品URLを入力してください。');
+return;
+
+}
+
+let applied = false;
+
+const keyword = get('keyword');
+
+const markApplied = function(){
+
+applied = true;
+
+};
+
+keyword.addEventListener(
+'input',markApplied
+);
+
+try{
+
+oldApply.call(this);
+
+}finally{
+
+keyword.removeEventListener(
+'input',markApplied
+);
+
+}
+
+if(!applied)return;
+
+get('buyship').value = shipping;
+
+get('buyship').dispatchEvent(
+new Event('input',{bubbles:true})
+);
+
+get('buyship').dispatchEvent(
+new Event('change',{bubbles:true})
+);
+
+saveData();
+calculate(true);
+get('judgeButton').click();
+
+};
+
+document.querySelector('header p')
+.textContent = 'iPhone版 v2.2.0';
+
+document.querySelector('main > p.note')
+.textContent =
+'せどりスキャンPRO iPhone v2.2.0';
+
+})();
+</script>
 </body>
 </html>
