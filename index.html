@@ -2773,5 +2773,169 @@ document.querySelector('main > p.note').textContent =
 
 })();
 </script>
+  <script>
+// v2.1.1 解析精度改善
+(function(){
+
+const get = id => document.getElementById(id);
+
+const analyze = get('bulkAnalyze');
+const apply = get('bulkApply');
+
+const oldAnalyze = analyze.onclick;
+const oldApply = apply.onclick;
+
+let multipleUrls = false;
+
+analyze.onclick = function(){
+
+oldAnalyze.call(this);
+
+const raw = get('bulkText').value
+.normalize('NFKC');
+
+const lines = raw.split(/\r?\n/)
+.map(s=>s.trim())
+.filter(Boolean);
+
+const name = get('bulkName');
+
+const makers = [
+'BOSS','CANON','NIKON','SONY',
+'SHIMANO','DAIWA','CASIO',
+'OLYMPUS','FUJIFILM','PANASONIC',
+'MAXON','IBANEZ','ZOOM','MXR',
+'TAMRON','SIGMA','YAMAHA',
+'PENTAX','MSI','ASUS',
+'NINTENDO','SEGA','KORG',
+'ROLAND','FENDER','GIBSON',
+'バンダイ','バンダイナムコ'
+];
+
+const current = name.value.trim();
+
+if(makers.includes(current.toUpperCase())){
+
+const index = lines.findIndex(
+s=>s.toUpperCase()===current.toUpperCase()
+);
+
+if(index>=0 && lines[index+1]){
+
+const model = lines[index+1]
+.replace(/^(型番|モデル名|MODEL)\s*[:：]?\s*/i,'');
+
+if(
+model.length<=80 &&
+/[0-9]/.test(model) &&
+!/円|税込|税抜|送料|ランク|ジャンク|価格|https?:/i.test(model)
+){
+
+name.value = current+' '+model;
+
+}
+
+}
+
+}
+
+const ranks = [];
+
+lines.forEach(line=>{
+
+const match = line.match(
+/^(?:商品ランク|商品状態|状態|ランク)\s*[:：]?\s*([SABCD])\s*(?:ランク)?$/i
+) || line.match(
+/^([SABCD])\s*ランク$/i
+);
+
+if(match){
+
+ranks.push(match[1].toUpperCase());
+
+}
+
+});
+
+const uniqueRanks = [...new Set(ranks)];
+
+const section = name.closest('section');
+
+const conditionLabel = section
+? Array.from(section.querySelectorAll('label'))
+.find(label=>label.textContent.includes('商品状態'))
+: null;
+
+const condition = conditionLabel
+? (
+document.getElementById(conditionLabel.htmlFor)
+|| conditionLabel.nextElementSibling
+)
+: null;
+
+if(condition && 'value' in condition){
+
+if(uniqueRanks.length===1){
+
+const rank = uniqueRanks[0];
+
+condition.value = rank+'ランク';
+
+if(/ジャンク/.test(raw)){
+
+condition.value += '・ジャンク';
+
+}
+
+}else if(uniqueRanks.length>1){
+
+condition.value = '複数ランクあり・要確認';
+
+}
+
+}
+
+multipleUrls = get('bulkUrlStatus')
+.textContent.includes('複数');
+
+};
+
+apply.onclick = function(){
+
+if(
+multipleUrls &&
+!get('bulkUrl').value.trim()
+){
+
+alert(
+'複数の商品URLが検出されています。正しい商品URLを入力してください。'
+);
+
+return;
+
+}
+
+oldApply.call(this);
+
+};
+
+get('bulkText').addEventListener(
+'input',
+function(){
+
+multipleUrls = false;
+
+}
+);
+
+document.querySelector('header p')
+.textContent = 'iPhone版 v2.1.1';
+
+document.querySelector('main > p.note')
+.textContent =
+'せどりスキャンPRO iPhone v2.1.1';
+
+})();
+</script>
 </body>
 </html>
