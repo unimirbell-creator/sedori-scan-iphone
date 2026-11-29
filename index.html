@@ -3766,5 +3766,112 @@ document.querySelector('main > p.note')
 })();
 </script>
 
+<script>
+(function(){
+
+const panel = document.createElement('div');
+
+panel.style.cssText =
+'background:#f1f5f9;padding:14px;border-radius:12px;margin:16px 0;';
+
+panel.innerHTML = `
+<h3 style="margin:0 0 10px">検索URLコピー</h3>
+<p style="font-size:13px;color:#64748b">
+アプリで検索条件が反映されない場合は、
+URLをコピーしてSafariのアドレス欄に貼り付けてください。
+</p>
+<div id="searchCopyButtons"></div>
+<p id="searchCopyStatus" style="font-size:13px;color:#15803d"></p>
+`;
+
+const keyword = document.getElementById('keyword');
+
+if(!keyword) return;
+
+const section = keyword.closest('section');
+
+if(!section) return;
+
+section.appendChild(panel);
+
+const searches = [
+{
+name:'メルカリ 売り切れURL',
+color:'#dc4844',
+url:q=>'https://jp.mercari.com/search?keyword='+q+'&status=sold_out'
+},
+{
+name:'メルカリ 販売中URL',
+color:'#dc4844',
+url:q=>'https://jp.mercari.com/search?keyword='+q+'&status=on_sale'
+},
+{
+name:'ヤフオク 落札相場URL',
+color:'#b88a26',
+url:q=>'https://auctions.yahoo.co.jp/closedsearch/closedsearch?p='+q
+},
+{
+name:'ヤフオク 出品中URL',
+color:'#b88a26',
+url:q=>'https://auctions.yahoo.co.jp/search/search?p='+q
+},
+{
+name:'Yahoo!フリマ 売り切れURL',
+color:'#315be0',
+url:q=>'https://paypayfleamarket.yahoo.co.jp/search/'+q+'?open=0'
+},
+{
+name:'Yahoo!フリマ 販売中URL',
+color:'#315be0',
+url:q=>'https://paypayfleamarket.yahoo.co.jp/search/'+q+'?open=1'
+}
+];
+
+searches.forEach(item=>{
+
+const button = document.createElement('button');
+
+button.type = 'button';
+
+button.textContent = item.name+'をコピー';
+
+button.style.cssText =
+'width:100%;padding:14px;margin:5px 0;border:0;border-radius:9px;color:white;font-size:15px;font-weight:bold;background:'+item.color;
+
+button.onclick = async function(){
+
+const name = keyword.value.trim();
+
+if(!name){
+alert('商品名・型番を入力してください。');
+return;
+}
+
+const url = item.url(encodeURIComponent(name));
+
+try{
+
+await navigator.clipboard.writeText(url);
+
+document.getElementById('searchCopyStatus').textContent =
+item.name+'をコピーしました。';
+
+alert('URLをコピーしました。Safariのアドレス欄に貼り付けてください。');
+
+}catch(e){
+
+window.prompt('以下のURLをコピーしてください。',url);
+
+}
+
+};
+
+document.getElementById('searchCopyButtons').appendChild(button);
+
+});
+
+})();
+</script>
+
 </body>
 </html>
