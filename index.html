@@ -3536,5 +3536,49 @@ document.querySelector('main > p.note')
 
 })();
 </script>
+  <script>
+// v2.3.1 商品名抽出の精度改善
+(function(){
+
+const analyze = el('bulkAnalyze');
+const oldAnalyze = analyze.onclick;
+
+analyze.onclick = function(){
+
+oldAnalyze.call(this);
+
+const field = el('bulkName');
+
+field.value = field.value
+.normalize('NFKC')
+.replace(
+/\s*(?:商品状態|商品ランク|商品コンディション|動作状態|状態|ランク|仕入れ送料|送料|配送料|配送費|付属品)\s*[:：].*$/i,
+''
+)
+.replace(
+/\s+[SABCD]\s*(?:ランク|RANK).*$/i,
+''
+)
+.replace(/\s+/g,' ')
+.trim();
+
+if(!field.value){
+
+el('bulkWarning').textContent +=
+'\n商品名・型番を手動で入力してください。';
+
+}
+
+};
+
+document.querySelector('header p')
+.textContent = 'iPhone版 v2.3.1';
+
+document.querySelector('main > p.note')
+.textContent =
+'せどりスキャンPRO iPhone v2.3.1';
+
+})();
+</script>
 </body>
 </html>
