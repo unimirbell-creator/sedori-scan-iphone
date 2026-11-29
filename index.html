@@ -1509,5 +1509,274 @@ refreshAfterLaunch();
 })();
 </script>
 
+<script>
+// v1.8 バックアップ・復元機能
+(function(){
+
+const backupKey='sedori_iphone_backup_date';
+
+const panel=document.createElement('section');
+
+panel.id='backupPanel';
+
+panel.innerHTML=`
+<h2>データ管理・バックアップ</h2>
+
+<div class="detail">
+<div>
+<span>登録商品数</span>
+<strong id="backupCount">---</strong>
+</div>
+<div>
+<span>最終バックアップ作成</span>
+<strong id="backupDate">未実施</strong>
+</div>
+</div>
+
+<button class="register" id="exportBackup">
+バックアップファイルを作成
+</button>
+
+<button class="paypay" id="importBackup">
+バックアップから復元
+</button>
+
+<input id="backupFile"
+type="file"
+accept=".json,application/json"
+style="display:none">
+
+<p class="note" id="backupStatus"></p>
+
+<p class="note">
+バックアップはiPhoneのファイルアプリに保存してください。
+復元時は既存の商品を残し、未登録の商品を追加します。
+</p>
+`;
+
+el('listSection').after(panel);
+
+function updateBackupStatus(){
+
+el('backupCount').textContent=
+products.length+'件';
+
+try{
+
+const date=localStorage.getItem(backupKey);
+
+el('backupDate').textContent=date
+?new Date(date).toLocaleString('ja-JP')
+:'未実施';
+
+}catch(e){
+
+el('backupDate').textContent='確認不可';
+
+}
+
+}
+
+el('exportBackup').onclick=function(){
+
+if(!listReady){
+
+alert('保存データを確認できません');
+return;
+
+}
+
+if(!products.length){
+
+alert('登録商品がありません');
+return;
+
+}
+
+try{
+
+const now=new Date();
+
+const backup={
+app:'sedori-scan-iphone',
+version:1,
+created:now.toISOString(),
+products:products
+};
+
+const blob=new Blob(
+[JSON.stringify(backup,null,2)],
+{type:'application/json'}
+);
+
+const url=URL.createObjectURL(blob);
+
+const a=document.createElement('a');
+
+a.href=url;
+
+a.download='sedori_backup_'+
+now.toISOString().replace(/[:.]/g,'-')
++'.json';
+
+document.body.appendChild(a);
+
+a.click();
+
+a.remove();
+
+setTimeout(()=>{
+URL.revokeObjectURL(url);
+},60000);
+
+localStorage.setItem(
+backupKey,now.toISOString()
+);
+
+updateBackupStatus();
+
+el('backupStatus').textContent=
+'ファイルを作成しました。ファイルアプリで保存を確認してください。';
+
+}catch(e){
+
+alert('バックアップ作成処理に失敗しました');
+
+}
+
+};
+
+el('importBackup').onclick=function(){
+
+el('backupFile').click();
+
+};
+
+el('backupFile').onchange=async function(){
+
+const file=this.files[0];
+
+this.value='';
+
+if(!file)return;
+
+try{
+
+if(!listReady){
+throw new Error();
+}
+
+const backup=JSON.parse(
+await file.text()
+);
+
+if(
+backup.app!=='sedori-scan-iphone'||
+backup.version!==1||
+!Array.isArray(backup.products)
+){
+
+throw new Error();
+
+}
+
+const valid=backup.products.every(p=>
+p&&
+typeof p.id==='string'&&
+p.id.length>0&&
+Number.isFinite(p.created)&&
+p.data&&
+typeof p.data.keyword==='string'&&
+p.data.keyword.trim()&&
+typeof p.data.productUrl==='string'&&
+getCalculation(p.data)&&
+(!p.market||
+(typeof p.market==='object'&&
+!Array.isArray(p.market)))
+);
+
+if(!valid){
+
+throw new Error();
+
+}
+
+const existingIds=new Set(
+products.map(p=>p.id)
+);
+
+const additions=[];
+
+backup.products.forEach(p=>{
+
+if(!existingIds.has(p.id)){
+
+additions.push(p);
+existingIds.add(p.id);
+
+}
+
+});
+
+if(!additions.length){
+
+alert('追加する商品はありません。既存商品は変更されません。');
+
+return;
+
+}
+
+if(!confirm(
+additions.length+
+'件の商品を復元しますか？既存の商品は残ります。'
+))return;
+
+const next=[
+...products,
+...additions
+];
+
+if(!saveProducts(next))return;
+
+el('filter').value='all';
+
+renderList();
+
+updateBackupStatus();
+
+el('backupStatus').textContent=
+additions.length+'件の商品を復元しました';
+
+alert('復元が完了しました');
+
+}catch(e){
+
+alert('復元できませんでした。バックアップファイルを確認してください。');
+
+}
+
+};
+
+const previousRender=renderList;
+
+renderList=function(){
+
+previousRender();
+
+updateBackupStatus();
+
+};
+
+document.querySelector('header p').textContent=
+'iPhone版 v1.8';
+
+document.querySelector('main > p.note').textContent=
+'せどりスキャンPRO iPhone v1.8';
+
+updateBackupStatus();
+
+})();
+</script>
+
 </body>
 </html>
