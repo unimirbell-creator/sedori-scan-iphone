@@ -2355,6 +2355,226 @@ document.querySelector('main > p.note').textContent =
 
 })();
 </script>
+<script>
+// v2.0.2 オフモール解析精度向上
+(function(){
 
+const previousAnalyze = el('bulkAnalyze').onclick;
+
+function cleanName(value){
+
+return value
+.replace(/プライスダウン|PRICE\s*DOWN/gi,' ')
+.replace(/入荷ホヤホヤ|値下げしました/g,' ')
+.replace(/\s+/g,' ')
+.trim();
+
+}
+
+function fixMaker(value){
+
+return value
+.replace(/\bCANNON\b/gi,'Canon')
+.replace(/\bNIKKON\b/gi,'Nikon')
+.replace(/\bOLYMPAS\b/gi,'OLYMPUS')
+.replace(/\bSHIMNO\b/gi,'SHIMANO')
+.replace(/\bDAIWA\s+DAIWA\b/gi,'DAIWA')
+.replace(/キャノン/g,'キヤノン')
+.replace(/バンダイナムコ\s+バンダイナムコ/g,'バンダイナムコ');
+
+}
+
+function removeCategory(value){
+
+const categories =
+/\s+(?:デジタルカメラ|コンパクトデジタルカメラ|デジタル一眼レフカメラ|デジタル一眼レフ|ミラーレス一眼|カメラレンズ|交換レンズ|レンズ|ギターエフェクター|コンパクトエフェクター|エフェクター|スピニングリール|ベイトリール|電動リール|リール|釣具|釣り具|フィギュア|完成品フィギュア|ゲーム機本体|ゲーム機|ゲームソフト|グラフィックボード|ノートパソコン|パソコン周辺機器|腕時計|双眼鏡)$/i;
+
+let before;
+
+do{
+before = value;
+value = value.replace(categories,'').trim();
+}while(before !== value);
+
+return value;
+
+}
+
+function mergeName(maker,model){
+
+maker = fixMaker(cleanName(maker));
+model = fixMaker(cleanName(model));
+
+model = removeCategory(model);
+
+if(!model)return maker;
+
+if(!maker)return model;
+
+const a = maker.toLowerCase();
+const b = model.toLowerCase();
+
+if(b === a || b.startsWith(a+' ')){
+return model;
+}
+
+return maker+' '+model;
+
+}
+
+el('bulkAnalyze').onclick = function(){
+
+previousAnalyze.call(this);
+
+const raw = el('bulkText').value
+.normalize('NFKC').trim();
+
+if(!raw)return;
+
+const text = raw.replace(/\s+/g,' ');
+
+const warnings = [];
+
+const makerMatch = text.match(
+/^(?:\d{1,3}\s+)?(.+?)\s*型番\s*:/
+);
+
+const modelMatch = text.match(
+/型番\s*:\s*(.+?)(?=\s+(?:入荷ホヤホヤ|プライスダウン|商品ランク|ジャンク品?|[SABCD]\s*RANK|[¥￥]|[\d,]+\s*(?:\(税込|円))|$)/i
+);
+
+if(makerMatch && modelMatch){
+
+el('bulkName').value = mergeName(
+makerMatch[1],
+modelMatch[1]
+);
+
+}else{
+
+el('bulkName').value = removeCategory(
+fixMaker(
+cleanName(el('bulkName').value)
+)
+);
+
+}
+
+const condition = el('bulkCondition');
+
+if(/ジャンク|JUNK/i.test(text)){
+
+if(!/ジャンク/.test(condition.value)){
+
+condition.value = [
+'ジャンク品',
+condition.value
+].filter(Boolean).join(' / ');
+
+}
+
+warnings.push(
+'ジャンク品です。動作状態を確認してください。'
+);
+
+}
+
+const incomplete =
+/\d[\d,]*,\s*(?:\(税込|円|$)/.test(text) ||
+/[¥￥]\s*\d[\d,]*,\d{0,2}(?![\d,])/.test(text) ||
+/\d[\d,]*,\d{0,2}\s*(?:円|\(税込|$)/.test(text) ||
+/\d[\d,]*\s*\(税込み?\)\s*$/.test(text);
+
+const prices = [];
+
+const normalized = raw.replace(
+/([\d,]+)\s*\(税込み?\)\s*円/g,
+'$1円(税込)'
+);
+
+normalized.split(/\n/).forEach(line=>{
+
+if(/税抜|税別|外税|本体価格|送料|定価|参考価格|ポイント|値引|割引/.test(line)){
+return;
+}
+
+const matches = line.matchAll(
+/[¥￥]\s*([\d,]+)|([\d,]+)\s*円/g
+);
+
+for(const match of matches){
+
+const token = match[1] || match[2];
+
+if(!/^(?:\d+|\d{1,3}(?:,\d{3})+)$/.test(token)){
+continue;
+}
+
+const price = Number(
+token.replace(/,/g,'')
+);
+
+if(Number.isSafeInteger(price) && price>0){
+prices.push(price);
+}
+
+}
+
+});
+
+const unique = [...new Set(prices)];
+
+if(incomplete){
+
+el('bulkCost').value = '';
+
+warnings.push(
+'価格表記が途中で切れている可能性があります。税込価格を手動で入力してください。'
+);
+
+}else if(unique.length === 1){
+
+el('bulkCost').value = unique[0];
+
+warnings.push(
+'商品名・型番と税込価格を確認してください。'
+);
+
+}else{
+
+el('bulkCost').value = '';
+
+warnings.push(
+unique.length>1
+? '複数の価格が検出されました。税込販売価格を確認してください。'
+: '税込価格を特定できません。手動で入力してください。'
+);
+
+}
+
+if(!el('bulkName').value.trim()){
+
+warnings.push(
+'商品名・型番を手動で入力してください。'
+);
+
+}
+
+el('bulkWarning').textContent =
+warnings.join('\n');
+
+el('bulkWarning').style.whiteSpace =
+'pre-line';
+
+};
+
+document.querySelector('header p').textContent =
+'iPhone版 v2.0.2';
+
+document.querySelector('main > p.note').textContent =
+'せどりスキャンPRO iPhone v2.0.2';
+
+})();
+</script>
 </body>
 </html>
