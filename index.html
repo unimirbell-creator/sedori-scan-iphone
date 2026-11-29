@@ -2039,5 +2039,190 @@ document.querySelector('main > p.note').textContent =
 })();
 </script>
 
+<script>
+// v2.0 商品情報の一括取り込み
+(function(){
+
+const panel = document.createElement('section');
+
+panel.innerHTML = `
+<h2>商品情報の一括取り込み</h2>
+<p class="note">商品ページからコピーした文章を貼り付けてください。</p>
+
+<textarea id="bulkText"
+rows="6"
+style="width:100%;font-size:16px;padding:10px;border:1px solid #cbd5e1;border-radius:8px;"
+placeholder="商品名・価格・商品状態など"></textarea>
+
+<button type="button" id="bulkPaste">
+コピーした文章を貼り付け
+</button>
+
+<button type="button" id="bulkAnalyze">
+商品情報を解析する
+</button>
+
+<div id="bulkResult" hidden>
+
+<label>商品名・型番</label>
+<input id="bulkName" type="text">
+
+<label>税込仕入れ価格</label>
+<input id="bulkCost" type="number" inputmode="numeric">
+
+<label>商品状態（確認用）</label>
+<input id="bulkCondition" type="text">
+
+<p id="bulkWarning"
+style="color:#b45309;font-size:13px;"></p>
+
+<button type="button" id="bulkApply">
+仕入れ情報に反映する
+</button>
+
+</div>
+`;
+
+document.querySelector('main').prepend(panel);
+
+el('bulkPaste').onclick = async function(){
+
+let value;
+
+try{
+value = await navigator.clipboard.readText();
+}catch(e){
+value = prompt('商品情報を貼り付けてください');
+}
+
+if(value !== null){
+el('bulkText').value = value;
+el('bulkResult').hidden = true;
+}
+
+};
+
+el('bulkText').addEventListener('input',function(){
+el('bulkResult').hidden = true;
+});
+
+el('bulkAnalyze').onclick = function(){
+
+const text = el('bulkText').value.normalize('NFKC').trim();
+
+if(!text){
+alert('商品情報を貼り付けてください');
+return;
+}
+
+const lines = text.split(/\n/).map(
+v => v.trim()
+).filter(Boolean);
+
+const name = lines.find(v =>
+!/[¥￥]|円|税込|税抜|税別|送料|商品状態|動作確認|中古品|未使用|https?:/.test(v)
+) || '';
+
+const prices = [];
+
+lines.forEach(line => {
+
+if(/税抜|税別|外税|本体価格|送料|定価|参考価格|ポイント|値引|割引/.test(line))return;
+
+const matches = line.matchAll(
+/[¥￥]\s*([\d,]+)|([\d,]+)\s*円/g
+);
+
+for(const match of matches){
+
+const number = Number(
+(match[1] || match[2]).replace(/,/g,'')
+);
+
+if(Number.isSafeInteger(number) && number > 0){
+prices.push(number);
+}
+
+}
+
+});
+
+const uniquePrices = [...new Set(prices)];
+
+const condition = lines.filter(v =>
+/動作確認|動作未確認|ジャンク|未使用|美品|傷|汚れ|中古品|付属品/.test(v)
+).join(' / ');
+
+el('bulkName').value = name;
+
+el('bulkCost').value =
+uniquePrices.length === 1 ? uniquePrices[0] : '';
+
+el('bulkCondition').value = condition;
+
+el('bulkWarning').textContent =
+uniquePrices.length === 1
+? '商品名と税込価格が正しいか確認してください。'
+: '価格を特定できません。税込価格を手動で入力してください。';
+
+el('bulkResult').hidden = false;
+
+};
+
+el('bulkApply').onclick = function(){
+
+const name = el('bulkName').value.trim();
+const cost = el('bulkCost').value.trim();
+
+if(!name){
+alert('商品名を確認してください');
+return;
+}
+
+if(!/^\d+$/.test(cost) ||
+!Number.isSafeInteger(Number(cost)) ||
+Number(cost) <= 0){
+alert('税込仕入れ価格を確認してください');
+return;
+}
+
+if(!confirm(
+'商品名と税込価格を仕入れ情報に反映しますか？'
+))return;
+
+el('keyword').value = name;
+el('keyword').dispatchEvent(
+new Event('input',{bubbles:true})
+);
+el('keyword').dispatchEvent(
+new Event('change',{bubbles:true})
+);
+
+el('cost').value = cost;
+el('cost').dispatchEvent(
+new Event('input',{bubbles:true})
+);
+el('cost').dispatchEvent(
+new Event('change',{bubbles:true})
+);
+
+alert('仕入れ情報に反映しました');
+
+el('keyword').scrollIntoView({
+behavior:'smooth',
+block:'center'
+});
+
+};
+
+document.querySelector('header p').textContent =
+'iPhone版 v2.0';
+
+document.querySelector('main > p.note').textContent =
+'せどりスキャンPRO iPhone v2.0';
+
+})();
+</script>
+
 </body>
 </html>
