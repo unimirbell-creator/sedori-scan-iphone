@@ -713,6 +713,9 @@ function clearMarket(){
 marketIds.forEach(id=>el(id).value='');
 updateMarket();
 saveMarket();
+  document.querySelectorAll('[data-last-bulk-signature]').forEach(e=>{
+  delete e.dataset.lastBulkSignature;
+});
 }
 
 marketIds.forEach(id=>{
