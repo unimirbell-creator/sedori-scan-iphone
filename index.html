@@ -3994,6 +3994,17 @@ result.textContent =
 '最低価格：'+yen(sorted[0])+'\n'+
 '最高価格：'+yen(sorted[count-1])+'\n\n'+
 '抽出した価格：\n'+prices.map(yen).join(' / ');
+  const bulkSignature = JSON.stringify(prices);
+const bulkFields = Array.from(
+  {length:10},
+  (_,i)=>document.getElementById('marketPrice'+(i+1))
+).filter(Boolean);
+
+if(input.dataset.lastBulkSignature===bulkSignature &&
+   bulkFields.some(field=>field.value.trim()!=='')){
+  result.textContent += '\n\n同じ価格一覧は取り込み済みです。';
+  return;
+}
 const emptyFields = [];
 
 for(let i=1;i<=10;i++){
@@ -4009,7 +4020,9 @@ for(let i=0;i<appliedCount;i++){
   emptyFields[i].value = String(prices[i]);
   emptyFields[i].dispatchEvent(new Event('input',{bubbles:true}));
 }
-
+if(appliedCount>0){
+  input.dataset.lastBulkSignature = bulkSignature;
+}
 const remainingCount = prices.length-appliedCount;
 
 result.textContent += '\n\n【相場入力欄への自動反映】';
