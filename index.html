@@ -3994,7 +3994,35 @@ result.textContent =
 '最低価格：'+yen(sorted[0])+'\n'+
 '最高価格：'+yen(sorted[count-1])+'\n\n'+
 '抽出した価格：\n'+prices.map(yen).join(' / ');
+const emptyFields = [];
 
+for(let i=1;i<=10;i++){
+  const field = document.getElementById('marketPrice'+i);
+  if(field && field.value.trim()==='' && !field.validity.badInput){
+    emptyFields.push(field);
+  }
+}
+
+const appliedCount = Math.min(prices.length,emptyFields.length);
+
+for(let i=0;i<appliedCount;i++){
+  emptyFields[i].value = String(prices[i]);
+  emptyFields[i].dispatchEvent(new Event('input',{bubbles:true}));
+}
+
+const remainingCount = prices.length-appliedCount;
+
+result.textContent += '\n\n【相場入力欄への自動反映】';
+result.textContent += '\n反映件数：'+appliedCount+'件';
+result.textContent += '\n未反映件数：'+remainingCount+'件';
+
+if(appliedCount===0){
+  result.textContent += '\n空き欄がありません。';
+}else if(remainingCount>0){
+  result.textContent += '\n空き欄の上限に達しました。';
+}
+
+result.textContent += '\n入力済みの価格は上書きしていません。';
 };
 
 })();
