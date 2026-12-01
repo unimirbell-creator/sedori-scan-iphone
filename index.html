@@ -3946,7 +3946,16 @@ result.textContent = '入力内容が変更されました。再抽出してく�
 
 document.getElementById('marketBulkAnalyze').onclick = function(){
 
-const text = input.value.normalize('NFKC');
+let text = input.value.normalize('NFKC');
+
+if (/のサムネイル\s+売り切れ/.test(text)) {
+  text = text.split('他のサイトの関連広告')[0];
+
+  text = Array.from(
+    text.matchAll(/^\s*SOLD\s*\n\s*¥\s*([\d,]+)\s*$/gm),
+    m => m[1]
+  ).join('\n');
+}
 
 const prices = [];
 
