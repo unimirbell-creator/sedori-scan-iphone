@@ -3959,7 +3959,13 @@ if (/のサムネイル\s+売り切れ/.test(text)) {
   })
 );
 
-text = items.map(item => item.price).join('\n');
+const filteredItems = items.filter(item => {
+  const name = item.name.toUpperCase();
+  return /(?:^|[^A-Z0-9])BD-2(?![A-Z0-9-])/.test(name)
+    && !/MOD|KEELEY|WEED|改造|加工|変更|セット|まとめ/.test(name);
+});
+
+text = filteredItems.map(item => item.price).join('\n');
 }
 
 const prices = [];
