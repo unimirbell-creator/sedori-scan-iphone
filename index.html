@@ -3959,10 +3959,25 @@ if (/のサムネイル\s+売り切れ/.test(text)) {
   })
 );
 
+const modelInput = prompt('調査する型番を入力してください', 'BD-2');
+
+if (modelInput === null) return;
+
+const model = modelInput.normalize('NFKC').trim().toUpperCase();
+
+if (!model) {
+  alert('型番を入力してください。');
+  return;
+}
+
+const escapedModel = model.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+const modelPattern = new RegExp(
+  '(?:^|[^A-Z0-9])' + escapedModel + '(?![A-Z0-9-])'
+);
+
 const filteredItems = items.filter(item => {
-  const name = item.name.toUpperCase();
-  return /(?:^|[^A-Z0-9])BD-2(?![A-Z0-9-])/.test(name)
-    && !/MOD|KEELEY|WEED|改造|加工|変更|セット|まとめ/.test(name);
+  return modelPattern.test(item.name.toUpperCase());
 });
 
 text = filteredItems.map(item => item.price).join('\n');
