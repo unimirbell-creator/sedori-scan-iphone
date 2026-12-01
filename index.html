@@ -3988,10 +3988,36 @@ const filteredItems = items.filter(item => {
 text = filteredItems.map(item => item.price).join('\n');
 }
 if (/^落札[ \t]*\r?$/m.test(text)) {
-  text = Array.from(
-    text.matchAll(/^落札[ \t]*\r?\n\s*([\d,]+)\s*円/gm),
-    m => m[1].replace(/,/g, '')
-  ).join('\n');
+  const modelInput = prompt('抽出する型番を入力してください', 'BD-2');
+  if (modelInput === null) return;
+
+  const model = modelInput.normalize('NFKC').trim().toUpperCase();
+
+  if (!model) {
+    alert('型番を入力してください。');
+    return;
+  }
+
+  const escapedModel = model.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+  const modelPattern = new RegExp(
+    '(?:^|[^A-Z0-9])' + escapedModel + '(?![A-Z0-9])'
+  );
+
+  const excludePattern = /MOD|KEELEY|WEED|改造|加工|変更|セット|まとめ売り|ジャンク|動作未確認|動作不良|故障|部品取り|現状品/;
+
+  const items = Array.from(
+    text.matchAll(/^([^\r\n]+)\s*\n[ \t]*落札[ \t]*\r?\n\s*([\d,]+)\s*円/gm),
+    m => ({
+      name: m[1].trim().toUpperCase(),
+      price: m[2].replace(/,/g, '')
+    })
+  );
+
+  text = items.filter(item =>
+    modelPattern.test(item.name) &&
+    !excludePattern.test(item.name)
+  ).map(item => item.price).join('\n');
 }
 const prices = [];
 
