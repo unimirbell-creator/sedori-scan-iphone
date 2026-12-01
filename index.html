@@ -3977,7 +3977,12 @@ const modelPattern = new RegExp(
 );
 
 const filteredItems = items.filter(item => {
-  return modelPattern.test(item.name.toUpperCase());
+  const name = item.name.toUpperCase();
+
+  const excludePattern = /MOD|KEELEY|WEED|改造|加工|変更|セット|まとめ売り|ジャンク|動作未確認|動作不良|故障|部品取り|現状品/;
+
+  return modelPattern.test(name)
+    && !excludePattern.test(name);
 });
 
 text = filteredItems.map(item => item.price).join('\n');
