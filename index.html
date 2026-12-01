@@ -4027,7 +4027,7 @@ const median = count%2
 : Math.round(
 (sorted[count/2-1]+sorted[count/2])/2
 );
-
+window.bulkMarketMedian = median;
 const yen = n=>n.toLocaleString('ja-JP')+'円';
 
 result.textContent =
