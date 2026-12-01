@@ -3987,7 +3987,12 @@ const filteredItems = items.filter(item => {
 
 text = filteredItems.map(item => item.price).join('\n');
 }
-
+if (/^落札[ \t]*\r?$/m.test(text)) {
+  text = Array.from(
+    text.matchAll(/^落札[ \t]*\r?\n\s*([\d,]+)\s*円/gm),
+    m => m[1].replace(/,/g, '')
+  ).join('\n');
+}
 const prices = [];
 
 text.split(/\r?\n/).forEach(line=>{
