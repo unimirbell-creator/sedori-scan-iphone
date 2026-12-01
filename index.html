@@ -710,7 +710,7 @@ el(id).value=data[id]??'';
 }
 
 function clearMarket(){
-marketIds.forEach(id=>el(id).value='');
+window.bulkMarketMedian = null;marketIds.forEach(id=>el(id).value='');
 updateMarket();
 saveMarket();
   document.querySelectorAll('[data-last-bulk-signature]').forEach(e=>{
@@ -720,7 +720,7 @@ saveMarket();
 
 marketIds.forEach(id=>{
 el(id).addEventListener('input',()=>{
-updateMarket();
+window.bulkMarketMedian = null;updateMarket();
 saveMarket();
 });
 });
@@ -731,7 +731,7 @@ if(!values.length){
 alert('成約価格を入力してください');
 return;
 }
-el('price').value=marketMedian(values);
+el('price').value=window.bulkMarketMedian ?? marketMedian(values);
 saveData();
 calculate(true);
 el('calculator').scrollIntoView({behavior:'smooth'});
@@ -3945,7 +3945,7 @@ result.textContent = '入力内容が変更されました。再抽出してく�
 });
 
 document.getElementById('marketBulkAnalyze').onclick = function(){
-
+window.bulkMarketMedian = null;
 let text = input.value.normalize('NFKC');
 
 if (/のサムネイル\s+売り切れ/.test(text)) {
