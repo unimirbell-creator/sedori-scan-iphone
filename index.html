@@ -4063,9 +4063,11 @@ for(let i=0;i<appliedCount;i++){
   emptyFields[i].value = String(prices[i]);
   emptyFields[i].dispatchEvent(new Event('input',{bubbles:true}));
 }
+window.bulkMarketMedian = median;
 if(appliedCount>0){
   input.dataset.lastBulkSignature = bulkSignature;
 }
+
 const remainingCount = prices.length-appliedCount;
 
 result.textContent += '\n\n【相場入力欄への自動反映】';
