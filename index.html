@@ -3951,10 +3951,15 @@ let text = input.value.normalize('NFKC');
 if (/のサムネイル\s+売り切れ/.test(text)) {
   text = text.split('他のサイトの関連広告')[0];
 
-  text = Array.from(
-    text.matchAll(/^\s*SOLD\s*\n\s*¥\s*([\d,]+)\s*$/gm),
-    m => m[1]
-  ).join('\n');
+  const items = Array.from(
+  text.matchAll(/^([^\r\n]+?)のサムネイル[ \t]+売り切れ\s*\n\s*SOLD\s*\n\s*¥\s*([\d,]+)[ \t]*\r?$/gm),
+  m => ({
+    name: m[1].trim(),
+    price: Number(m[2].replace(/,/g, ''))
+  })
+);
+
+text = items.map(item => item.price).join('\n');
 }
 
 const prices = [];
