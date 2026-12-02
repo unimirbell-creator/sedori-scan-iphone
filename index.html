@@ -3892,7 +3892,13 @@ panel.innerHTML = `
 <p style="font-size:13px;color:#64748b">
 売り切れ商品の価格をまとめて入力してください。
 </p>
-
+<label for="marketBulkSite">取り込み元の販売サイト</label>
+<select id="marketBulkSite" style="width:100%;padding:12px;margin-bottom:12px;border:1px solid #cbd5e1;border-radius:8px;font-size:16px">
+<option value="">販売サイトを選択</option>
+<option value="mercari">メルカリ</option>
+<option value="yahoo">ヤフオク</option>
+<option value="flea">ヤフーフリマ</option>
+</select>
 <textarea id="marketBulkText"
 placeholder="12,800円&#10;13,500円&#10;11,000円"
 style="width:100%;min-height:140px;padding:12px;border:1px solid #cbd5e1;border-radius:8px;font-size:16px"></textarea>
