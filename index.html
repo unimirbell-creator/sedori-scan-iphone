@@ -3987,7 +3987,7 @@ const filteredItems = items.filter(item => {
 
 text = filteredItems.map(item => item.price).join('\n');
 }
-if (/^落札[ \t]*\r?$/m.test(text)) {
+if (/^落札[ \t]*\r?$/m.test(text) || /^[^\r\n]+\r?\n[ \t]*[\d,]+円[ \t]*$/m.test(text)) {
   const modelInput = prompt('抽出する型番を入力してください', 'BD-2');
   if (modelInput === null) return;
 
@@ -4004,10 +4004,9 @@ if (/^落札[ \t]*\r?$/m.test(text)) {
     '(?:^|[^A-Z0-9])' + escapedModel + '(?![A-Z0-9])'
   );
 
-  const excludePattern = /MOD|KEELEY|WEED|改造|加工|変更|セット|まとめ売り|ジャンク|動作未確認|動作不良|故障|部品取り|現状品/;
-
+  const excludePattern = /MOD|KEELEY|WEED|改造|加工|変更|セット|まとめ売り|ジャンク|動作未確認|通電未確認|動作不良|故障|部品取り|現状品|ミニチュア|時計|50周年|50TH|B50A|モディファイ|難あり/;
   const items = Array.from(
-    text.matchAll(/^([^\r\n]+)\s*\n[ \t]*落札[ \t]*\r?\n\s*([\d,]+)\s*円/gm),
+    text.matchAll(/^([^\r\n]+)[ \t]*\r?\n(?:[ \t]*\r?\n)*(?:[ \t]*落札[ \t]*\r?\n)?[ \t]*([\d,]+)[ \t]*円[ \t]*$/gm),
     m => ({
       name: m[1].trim().toUpperCase(),
       price: m[2].replace(/,/g, '')
