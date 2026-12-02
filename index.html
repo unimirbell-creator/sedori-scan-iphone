@@ -4030,7 +4030,7 @@ const filteredItems = items.filter(item => {
 
 text = filteredItems.map(item => item.price).join('\n');
 }
-if (/^落札[ \t]*\r?$/m.test(text) || /^[^\r\n]+\r?\n[ \t]*[\d,]+円[ \t]*$/m.test(text)) {
+if (!text.split(/\r?\n/).filter(line => line.trim()).every(line => /^(?:[¥￥]\s*)?(?:\d{1,3}(?:,\d{3})+|\d+)\s*円?\s*$/.test(line.trim())) && (/^落札[ \t]*\r?$/m.test(text) || /^[^\r\n]+\r?\n[ \t]*[\d,]+円[ \t]*$/m.test(text))) {
   const modelInput = prompt('抽出する型番を入力してください', 'BD-2');
   if (modelInput === null) return;
 
