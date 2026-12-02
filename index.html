@@ -3951,6 +3951,11 @@ result.textContent = '入力内容が変更されました。再抽出してく�
 });
 
 document.getElementById('marketBulkAnalyze').onclick = function(){
+const selectedSite = document.getElementById('marketBulkSite').value;
+if (!selectedSite) {
+  alert('取り込み元の販売サイトを選択してください。');
+  return;
+}
 window.bulkMarketMedian = null;
 let text = input.value.normalize('NFKC');
 
