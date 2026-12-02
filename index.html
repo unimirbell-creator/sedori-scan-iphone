@@ -727,7 +727,7 @@ saveMarket();
 
 el('applyMarket').onclick=()=>{
 const values=marketValues();
-if(!values.length){
+if(!values.length && window.bulkMarketMedian == null){
 alert('成約価格を入力してください');
 return;
 }
