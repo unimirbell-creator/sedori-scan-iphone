@@ -4105,6 +4105,11 @@ for(let i=0;i<appliedCount;i++){
   emptyFields[i].dispatchEvent(new Event('input',{bubbles:true}));
 }
 window.bulkMarketMedian = median;
+window.marketSiteStats = window.marketSiteStats || {};
+window.marketSiteStats[selectedSite] = {
+  median: median,
+  count: prices.length
+};
 if(appliedCount>0){
   input.dataset.lastBulkSignature = bulkSignature;
 }
