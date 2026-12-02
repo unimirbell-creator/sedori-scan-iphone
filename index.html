@@ -4142,6 +4142,24 @@ window.marketSiteStats[selectedSite] = {
   median: median,
   count: prices.length
 };
+  const compareSiteMap = {
+  mercari: 'Mercari',
+  yahoo: 'Yahoo',
+  flea: 'Flea'
+};
+
+Object.keys(compareSiteMap).forEach(function(site){
+  const stats = window.marketSiteStats[site];
+  const suffix = compareSiteMap[site];
+
+  if(stats){
+    document.getElementById('compare'+suffix+'Median').textContent =
+      stats.median.toLocaleString('ja-JP')+'円';
+
+    document.getElementById('compare'+suffix+'Count').textContent =
+      stats.count+'件';
+  }
+});
 if(appliedCount>0){
   input.dataset.lastBulkSignature = bulkSignature;
 }
