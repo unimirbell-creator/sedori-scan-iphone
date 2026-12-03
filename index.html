@@ -4500,6 +4500,14 @@ result.textContent += '\n入力済みの価格は上書きしていません。'
 
   if(!input || !minInput || !button || !result) return;
 const queueStorageKey = 'sedori_iphone_multi_queue_v27';
+  const queuePanel = document.createElement('div');
+
+queuePanel.id = 'multiQueuePanel';
+
+queuePanel.style.cssText =
+  'margin-top:20px;padding-top:16px;border-top:2px solid #e2e8f0;';
+
+result.after(queuePanel);
   function loadMultiQueue(){
   try{
     const saved = JSON.parse(
@@ -4523,6 +4531,69 @@ const queueStorageKey = 'sedori_iphone_multi_queue_v27';
   }
 }
   let multiQueue = loadMultiQueue();
+  function renderMultiQueue(){
+
+  queuePanel.textContent = '';
+
+  const heading = document.createElement('h2');
+
+  heading.textContent =
+    '未調査商品一覧（' + multiQueue.length + '件）';
+
+  queuePanel.appendChild(heading);
+if(multiQueue.length === 0){
+
+  const empty = document.createElement('p');
+
+  empty.style.color = '#64748b';
+
+  empty.textContent = '未調査商品はありません。';
+
+  queuePanel.appendChild(empty);
+
+  return;
+
+}
+multiQueue.forEach(function(item, index){
+
+  const card = document.createElement('div');
+
+  card.style.cssText =
+    'border:1px solid #cbd5e1;border-radius:10px;padding:14px;margin-bottom:10px;background:white;';
+
+  const title = document.createElement('div');
+
+  title.style.cssText =
+    'font-size:16px;font-weight:bold;margin-bottom:8px;';
+
+  const parts = [
+    item.brand,
+    item.name,
+    item.model
+  ].filter(Boolean);
+
+  title.textContent =
+    (index + 1) + '. ' +
+    [...new Set(parts)].join(' ');
+
+  const details = document.createElement('div');
+
+  details.style.cssText =
+    'font-size:14px;color:#64748b;line-height:1.8;white-space:pre-wrap;';
+
+  details.textContent = [
+    '仕入れ価格：' + item.price.toLocaleString('ja-JP') + '円',
+    '商品ランク：' + (item.rank || '不明'),
+    '調査状況：' + (item.status || '未調査')
+  ].join('\n');
+
+  card.appendChild(title);
+  card.appendChild(details);
+  queuePanel.appendChild(card);
+
+});
+}
+  renderMultiQueue();
   button.addEventListener('click', function(){
 
     const lines = input.value
@@ -4643,6 +4714,7 @@ filtered.forEach(function(item){
 if(addedCount > 0){
   if(saveMultiQueue(nextQueue)){
     multiQueue = nextQueue;
+    renderMultiQueue();
   }else{
     addedCount = 0;
   }
