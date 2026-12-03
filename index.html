@@ -4075,7 +4075,7 @@ document.getElementById('marketCompareReset').onclick = function(){
 
   localStorage.removeItem('sedori_market_site_stats');
   window.marketSiteStats = {};
-
+delete document.getElementById('marketBulkText').dataset.lastBulkSignature;
   ['Mercari','Yahoo','Flea'].forEach(function(site){
     document.getElementById('compare'+site+'Median').textContent = '未調査';
     document.getElementById('compare'+site+'Count').textContent = '－';
@@ -4265,14 +4265,18 @@ result.textContent =
 '最低価格：'+yen(sorted[0])+'\n'+
 '最高価格：'+yen(sorted[count-1])+'\n\n'+
 '抽出した価格：\n'+prices.map(yen).join(' / ');
-  const bulkSignature = JSON.stringify(prices);
+  const bulkSignature = JSON.stringify([selectedSite, prices]);
 const bulkFields = Array.from(
   {length:10},
   (_,i)=>document.getElementById('marketPrice'+(i+1))
 ).filter(Boolean);
 
-if(input.dataset.lastBulkSignature===bulkSignature &&
-   bulkFields.some(field=>field.value.trim()!=='')){
+const savedSignatures = JSON.parse(
+  input.dataset.lastBulkSignature || '{}'
+);
+
+if(savedSignatures[selectedSite]===bulkSignature &&
+  bulkFields.some(field=>field.value.trim()!=='')){
   result.textContent += '\n\n同じ価格一覧は取り込み済みです。';
   return;
 }
@@ -4319,9 +4323,11 @@ Object.keys(compareSiteMap).forEach(function(site){
       stats.count+'件';
   }
 });
-if(appliedCount>0){
-  input.dataset.lastBulkSignature = bulkSignature;
-}
+const siteSignatures = JSON.parse(
+  input.dataset.lastBulkSignature || '{}'
+);
+siteSignatures[selectedSite] = bulkSignature;
+input.dataset.lastBulkSignature = JSON.stringify(siteSignatures);
 
 const remainingCount = prices.length-appliedCount;
 
