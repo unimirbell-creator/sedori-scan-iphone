@@ -3948,6 +3948,9 @@ style="margin-top:12px;padding:12px;background:#f1f5f9;border-radius:8px;white-s
 </tr>
 
 </table>
+<button type="button" id="marketCompareReset" style="background:#dc2626;color:white;margin-top:12px;">
+相場比較をリセット
+</button>
 </div>
 `;
 
@@ -3956,7 +3959,17 @@ const main = document.querySelector('main');
 if(!main) return;
 
 main.appendChild(panel);
+document.getElementById('marketCompareReset').onclick = function(){
+  if(!confirm('3サイトの相場比較をリセットしますか？')) return;
 
+  localStorage.removeItem('sedori_market_site_stats');
+  window.marketSiteStats = {};
+
+  ['Mercari','Yahoo','Flea'].forEach(function(site){
+    document.getElementById('compare'+site+'Median').textContent = '未調査';
+    document.getElementById('compare'+site+'Count').textContent = '－';
+  });
+};
 const input = document.getElementById('marketBulkText');
 const result = document.getElementById('marketBulkResult');
 
