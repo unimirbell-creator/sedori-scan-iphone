@@ -3979,6 +3979,13 @@ style="margin-top:12px;padding:12px;background:#f1f5f9;border-radius:8px;white-s
 </tr>
 
 </table>
+<div id="recommendedSiteBox" style="margin:12px 0;padding:14px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px">
+  <div style="font-size:13px;font-weight:bold;color:#475569">おすすめ販売サイト（利益優先）</div>
+  <div id="recommendedSiteName" style="font-size:20px;font-weight:bold;margin-top:6px">未判定</div>
+  <div id="recommendedSiteProfit" style="font-size:16px;color:#15803d;margin-top:6px"></div>
+  <div id="recommendedSiteMaxCost" style="font-size:14px;margin-top:4px"></div>
+  <div id="recommendedSiteNote" style="font-size:12px;color:#64748b;margin-top:4px"></div>
+</div>
 <button type="button" id="marketCompareReset" style="background:#dc2626;color:white;margin-top:12px;">
 相場比較をリセット
 </button>
@@ -4001,11 +4008,11 @@ const targetInput = document.getElementById('target');
 const target = Number(targetInput.value);
 const targetValid = targetInput.value.trim() !== '' && Number.isFinite(target) && target >= 0;
   const sites = [
-    {key:'mercari', suffix:'Mercari', fee:10},
-    {key:'yahoo', suffix:'Yahoo', fee:10},
-    {key:'flea', suffix:'Flea', fee:5}
+    {key:'mercari',suffix:'Mercari',fee:10,name:'メルカリ'},
+{key:'yahoo',suffix:'Yahoo',fee:10,name:'ヤフオク'},
+{key:'flea',suffix:'Flea',fee:5,name:'ヤフーフリマ'}
   ];
-
+const siteResults = [];
   sites.forEach(function(site){
 
     const cell = document.getElementById(
@@ -4044,12 +4051,79 @@ if(maxCell){
     const price = Number(stats.median);
     const fee = Math.floor(price * site.fee / 100);
     const profit = price - fee - cost - buyship - shipping;
+    siteResults.push({
+  name: site.name,
+  profit: profit,
+  maxCost: targetValid
+    ? price - fee - buyship - shipping - target
+    : null
+});
 
     cell.textContent = profit.toLocaleString('ja-JP') + '円';
     cell.style.color = profit >= 0 ? '#15803d' : '#dc2626';
 
   });
+siteResults.sort(function(a,b){
+  return b.profit - a.profit;
+});
 
+const bestSite = siteResults[0];
+const secondSite = siteResults[1];
+  const recName = document.getElementById('recommendedSiteName');
+const recProfit = document.getElementById('recommendedSiteProfit');
+const recMaxCost = document.getElementById('recommendedSiteMaxCost');
+const recNote = document.getElementById('recommendedSiteNote');
+
+recName.textContent = '未判定';
+recProfit.textContent = '';
+recMaxCost.textContent = '';
+recNote.textContent = '';
+recProfit.style.color = '#15803d';
+  if(!bestSite){
+  recNote.textContent = '相場と仕入れ価格を入力してください';
+  return;
+}
+
+recName.textContent = bestSite.name;
+recProfit.textContent = '予想利益：' + bestSite.profit.toLocaleString('ja-JP') + '円';
+
+recProfit.style.color = bestSite.profit >= 0
+  ? '#15803d'
+  : '#dc2626';
+
+recMaxCost.textContent = '仕入れ上限：' + (
+  bestSite.maxCost === null
+    ? '－'
+    : bestSite.maxCost >= 0
+      ? bestSite.maxCost.toLocaleString('ja-JP') + '円'
+      : '仕入れ不可'
+);
+  const notes = [];
+
+if(secondSite){
+  const diff = bestSite.profit - secondSite.profit;
+  if(diff === 0){
+    recName.textContent = siteResults
+      .filter(s => s.profit === bestSite.profit)
+      .map(s => s.name).join('・');
+    notes.push('予想利益が同額です');
+  }else{
+    notes.push(secondSite.name + 'より' + diff.toLocaleString('ja-JP') + '円利益が高い');
+  }
+}
+
+if(bestSite.profit < 0){
+  recName.textContent = 'おすすめなし（全調査サイト赤字）';
+  notes.push('仕入れ注意');
+}else if(targetValid && bestSite.profit < target){
+  notes.push('目標利益未達成');
+}
+
+if(siteResults.length < 3){
+  notes.push(siteResults.length + '/3サイト調査済み・暫定判定');
+}
+
+recNote.textContent = notes.join(' ／ ');
 };
 
 ['cost','buyship','shipping','target'].forEach(function(id){
