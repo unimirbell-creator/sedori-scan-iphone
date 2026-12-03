@@ -4489,5 +4489,112 @@ result.textContent += '\n入力済みの価格は上書きしていません。'
 })();
 </script>
 
+<!-- 複数商品抽出プログラム -->
+<script>
+(function(){
+
+  const input = document.getElementById('multiImportText');
+  const minInput = document.getElementById('multiImportMin');
+  const button = document.getElementById('multiImportAnalyze');
+  const result = document.getElementById('multiImportResult');
+
+  if(!input || !minInput || !button || !result) return;
+
+  button.addEventListener('click', function(){
+
+    const lines = input.value
+      .split(/\r?\n/)
+      .map(v => v.trim())
+      .filter(Boolean);
+
+    const items = [];
+    let start = 0;
+    let skipped = 0;
+
+    for(let i = 0; i < lines.length; i++){
+
+      if(!/^[\d,]+円$/.test(lines[i])) continue;
+
+      const block = lines.slice(start, i);
+      start = i + 1;
+
+      const price = Number(
+        lines[i].replace(/[円,]/g, '')
+      );
+
+      const mark = block.lastIndexOf('プライスダウン');
+
+      if(mark < 3){
+        skipped++;
+        continue;
+      }
+
+      const rank = (block[mark + 1] || '').toUpperCase();
+
+      const header = block.findIndex(v => v.includes('|'));
+
+      if(header < 0 || mark - header < 3){
+        skipped++;
+        continue;
+      }
+
+      const brand = block[header + 1] || '';
+      const name = block[header + 2] || '';
+
+      const model = block
+        .slice(header + 3, mark)
+        .filter(v => v !== '-')
+        .join(' ');
+
+      items.push({
+        brand: brand,
+        name: name,
+        model: model,
+        price: price,
+        rank: rank,
+        url: '',
+        shipping: null
+      });
+
+    }
+
+    const minPrice = Math.max(0, Number(minInput.value) || 0);
+
+    const filtered = items.filter(
+      item => item.price >= minPrice
+    );
+
+    const output = [
+      '【一括解析結果】',
+      '取得商品数：' + items.length + '件',
+      '価格条件達成：' + filtered.length + '件',
+      '価格条件未達：' + (items.length - filtered.length) + '件',
+      '解析対象外：' + skipped + '件',
+      ''
+    ];
+
+    filtered.forEach(function(item, index){
+
+      output.push(
+        (index + 1) + '. ' + item.brand,
+        '商品名：' + item.name,
+        '型番：' + (item.model || 'なし'),
+        '仕入れ価格：' + item.price.toLocaleString('ja-JP') + '円',
+        'ランク：' + item.rank,
+        '--------------------'
+      );
+
+    });
+
+    result.style.whiteSpace = 'pre-wrap';
+    result.style.overflowWrap = 'anywhere';
+    result.style.fontSize = '14px';
+    result.textContent = output.join('\n');
+
+  });
+
+})();
+</script>
+
 </body>
 </html>
