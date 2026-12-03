@@ -4499,7 +4499,30 @@ result.textContent += '\n入力済みの価格は上書きしていません。'
   const result = document.getElementById('multiImportResult');
 
   if(!input || !minInput || !button || !result) return;
-
+const queueStorageKey = 'sedori_iphone_multi_queue_v27';
+  function loadMultiQueue(){
+  try{
+    const saved = JSON.parse(
+      localStorage.getItem(queueStorageKey) || '[]'
+    );
+    return Array.isArray(saved) ? saved : [];
+  }catch(error){
+    return [];
+  }
+}
+  function saveMultiQueue(queue){
+  try{
+    localStorage.setItem(
+      queueStorageKey,
+      JSON.stringify(queue)
+    );
+    return true;
+  }catch(error){
+    alert('未調査商品の保存に失敗しました。');
+    return false;
+  }
+}
+  let multiQueue = loadMultiQueue();
   button.addEventListener('click', function(){
 
     const lines = input.value
@@ -4585,7 +4608,45 @@ result.textContent += '\n入力済みの価格は上書きしていません。'
       }
 
     });
-    
+    const queueKeys = new Set(
+  multiQueue.map(item => JSON.stringify([
+    item.brand,
+    item.name,
+    item.model,
+    item.price,
+    item.rank
+  ]))
+);
+
+const nextQueue = [...multiQueue];
+let addedCount = 0;
+
+filtered.forEach(function(item){
+  const key = JSON.stringify([
+    item.brand,
+    item.name,
+    item.model,
+    item.price,
+    item.rank
+  ]);
+
+  if(!queueKeys.has(key)){
+    nextQueue.push({
+      ...item,
+      status: '未調査'
+    });
+    queueKeys.add(key);
+    addedCount++;
+  }
+});
+
+if(addedCount > 0){
+  if(saveMultiQueue(nextQueue)){
+    multiQueue = nextQueue;
+  }else{
+    addedCount = 0;
+  }
+}
     result.textContent = '';
     result.style.whiteSpace = 'normal';
     result.style.overflowWrap = 'anywhere';
@@ -4602,7 +4663,9 @@ result.textContent += '\n入力済みの価格は上書きしていません。'
       '価格条件達成：' + filtered.length + '件',
       '価格条件未達：' + (items.length - filtered.length) + '件',
     '解析対象外：' + skipped + '件',
-'重複候補：' + duplicateCount + '件'
+'重複候補：' + duplicateCount + '件',
+'新規保存：' + addedCount + '件',
+'保存済み商品数：' + multiQueue.length + '件'
     ].join('\n');
 
     result.appendChild(summary);
