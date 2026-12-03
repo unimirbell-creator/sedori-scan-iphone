@@ -4563,7 +4563,28 @@ result.textContent += '\n入力済みの価格は上書きしていません。'
     const filtered = items.filter(
       item => item.price >= minPrice
     );
+    const duplicateKeys = new Set();
+    let duplicateCount = 0;
 
+    filtered.forEach(function(item){
+
+      const key = JSON.stringify([
+        item.brand,
+        item.name,
+        item.model,
+        item.price,
+        item.rank
+      ]);
+
+      item.isDuplicate = duplicateKeys.has(key);
+
+      if(item.isDuplicate){
+        duplicateCount++;
+      }else{
+        duplicateKeys.add(key);
+      }
+
+    });
     
     result.textContent = '';
     result.style.whiteSpace = 'normal';
@@ -4580,7 +4601,8 @@ result.textContent += '\n入力済みの価格は上書きしていません。'
       '取得商品数：' + items.length + '件',
       '価格条件達成：' + filtered.length + '件',
       '価格条件未達：' + (items.length - filtered.length) + '件',
-      '解析対象外：' + skipped + '件'
+    '解析対象外：' + skipped + '件',
+'重複候補：' + duplicateCount + '件'
     ].join('\n');
 
     result.appendChild(summary);
@@ -4622,8 +4644,13 @@ result.textContent += '\n入力済みの価格は上書きしていません。'
       status.style.cssText =
         'display:inline-block;background:#e2e8f0;color:#475569;padding:4px 9px;border-radius:6px;font-size:12px;margin-bottom:8px;';
 
-      status.textContent = '未調査';
+  status.textContent = '未調査';
 
+if(item.isDuplicate){
+  status.textContent = '未調査 ／ 重複候補';
+  status.style.background = '#fef3c7';
+  status.style.color = '#92400e';
+}
       const price = document.createElement('div');
 
       price.style.cssText =
