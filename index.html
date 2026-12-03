@@ -4564,32 +4564,97 @@ result.textContent += '\n入力済みの価格は上書きしていません。'
       item => item.price >= minPrice
     );
 
-    const output = [
+    
+    result.textContent = '';
+    result.style.whiteSpace = 'normal';
+    result.style.overflowWrap = 'anywhere';
+    result.style.fontSize = '14px';
+
+    const summary = document.createElement('div');
+
+    summary.style.cssText =
+      'background:#f1f5f9;padding:14px;border-radius:10px;margin-bottom:15px;white-space:pre-wrap;line-height:1.8;';
+
+    summary.textContent = [
       '【一括解析結果】',
       '取得商品数：' + items.length + '件',
       '価格条件達成：' + filtered.length + '件',
       '価格条件未達：' + (items.length - filtered.length) + '件',
-      '解析対象外：' + skipped + '件',
-      ''
-    ];
+      '解析対象外：' + skipped + '件'
+    ].join('\n');
+
+    result.appendChild(summary);
+
+    if(filtered.length === 0){
+
+      const message = document.createElement('p');
+
+      message.style.color = '#64748b';
+
+      message.textContent = input.value.trim()
+        ? '条件に一致する商品がありません。'
+        : '商品一覧の文章を貼り付けてください。';
+
+      result.appendChild(message);
+
+    }
 
     filtered.forEach(function(item, index){
 
-      output.push(
-        (index + 1) + '. ' + item.brand,
+      const card = document.createElement('div');
+
+      card.style.cssText =
+        'border:1px solid #cbd5e1;border-radius:12px;padding:14px;margin-bottom:12px;background:#ffffff;';
+
+      const title = document.createElement('div');
+
+      title.style.cssText =
+        'font-size:16px;font-weight:bold;color:#172033;margin-bottom:8px;';
+
+      const parts = [item.brand, item.name, item.model]
+        .filter(Boolean);
+
+      title.textContent = (index + 1) + '. ' +
+        [...new Set(parts)].join(' ');
+
+      const status = document.createElement('span');
+
+      status.style.cssText =
+        'display:inline-block;background:#e2e8f0;color:#475569;padding:4px 9px;border-radius:6px;font-size:12px;margin-bottom:8px;';
+
+      status.textContent = '未調査';
+
+      const price = document.createElement('div');
+
+      price.style.cssText =
+        'font-size:23px;font-weight:bold;color:#172033;margin:5px 0 8px;';
+
+      price.textContent =
+        item.price.toLocaleString('ja-JP') + '円';
+
+      const details = document.createElement('div');
+
+      details.style.cssText =
+        'font-size:13px;color:#64748b;white-space:pre-wrap;line-height:1.8;';
+
+      details.textContent = [
+        'メーカー：' + item.brand,
         '商品名：' + item.name,
         '型番：' + (item.model || 'なし'),
-        '仕入れ価格：' + item.price.toLocaleString('ja-JP') + '円',
-        'ランク：' + item.rank,
-        '--------------------'
-      );
+        '商品ランク：' + item.rank,
+        '仕入れ送料：未取得',
+        '商品URL：未取得'
+      ].join('\n');
+
+      card.appendChild(title);
+      card.appendChild(status);
+      card.appendChild(price);
+      card.appendChild(details);
+
+      result.appendChild(card);
 
     });
 
-    result.style.whiteSpace = 'pre-wrap';
-    result.style.overflowWrap = 'anywhere';
-    result.style.fontSize = '14px';
-    result.textContent = output.join('\n');
 
   });
 
