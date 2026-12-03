@@ -3950,24 +3950,28 @@ style="margin-top:12px;padding:12px;background:#f1f5f9;border-radius:8px;white-s
 <th style="padding:8px">販売サイト</th>
 <th>中央値</th>
 <th>件数</th>
+<th>予想利益</th>
 </tr>
 
 <tr>
 <td style="padding:10px 0">メルカリ</td>
 <td id="compareMercariMedian">未調査</td>
 <td id="compareMercariCount">－</td>
+<td id="compareMercariProfit">－</td>
 </tr>
 
 <tr>
 <td style="padding:10px 0">ヤフオク</td>
 <td id="compareYahooMedian">未調査</td>
 <td id="compareYahooCount">－</td>
+<td id="compareYahooProfit">－</td>
 </tr>
 
 <tr>
 <td style="padding:10px 0">ヤフーフリマ</td>
 <td id="compareFleaMedian">未調査</td>
 <td id="compareFleaCount">－</td>
+<td id="compareFleaProfit">－</td>
 </tr>
 
 </table>
@@ -3983,6 +3987,52 @@ if(!main) return;
 
 main.appendChild(panel);
   
+window.updateSiteProfits = function(){
+
+  const costInput = document.getElementById('cost');
+  const cost = Number(costInput.value);
+  const buyship = Number(document.getElementById('buyship').value);
+  const shipping = Number(document.getElementById('shipping').value);
+
+  const sites = [
+    {key:'mercari', suffix:'Mercari', fee:10},
+    {key:'yahoo', suffix:'Yahoo', fee:10},
+    {key:'flea', suffix:'Flea', fee:5}
+  ];
+
+  sites.forEach(function(site){
+
+    const cell = document.getElementById(
+      'compare' + site.suffix + 'Profit'
+    );
+
+    const stats = (window.marketSiteStats || {})[site.key];
+
+    if(!cell) return;
+
+    if(!stats || costInput.value.trim() === ''){
+      cell.textContent = '－';
+      cell.style.color = '';
+      return;
+    }
+
+    const price = Number(stats.median);
+    const fee = Math.floor(price * site.fee / 100);
+    const profit = price - fee - cost - buyship - shipping;
+
+    cell.textContent = profit.toLocaleString('ja-JP') + '円';
+    cell.style.color = profit >= 0 ? '#15803d' : '#dc2626';
+
+  });
+
+};
+
+['cost','buyship','shipping'].forEach(function(id){
+  document.getElementById(id).addEventListener(
+    'input', window.updateSiteProfits
+  );
+});
+
 window.restoreSiteStats = function(data){
   window.marketSiteStats = JSON.parse(
     JSON.stringify(data || {})
@@ -4017,6 +4067,7 @@ window.restoreSiteStats = function(data){
     'sedori_market_site_stats',
     JSON.stringify(window.marketSiteStats)
   );
+  window.updateSiteProfits();
 };
 
 document.getElementById('marketCompareReset').onclick = function(){
@@ -4029,6 +4080,9 @@ document.getElementById('marketCompareReset').onclick = function(){
     document.getElementById('compare'+site+'Median').textContent = '未調査';
     document.getElementById('compare'+site+'Count').textContent = '－';
   });
+  
+window.updateSiteProfits();
+
 };
 const input = document.getElementById('marketBulkText');
 const result = document.getElementById('marketBulkResult');
@@ -4077,6 +4131,9 @@ try {
         stats.count+'件';
     }
   });
+  
+window.updateSiteProfits();
+
 } catch(e) {
   console.warn('相場比較の復元に失敗しました', e);
 }
@@ -4241,6 +4298,9 @@ window.marketSiteStats[selectedSite] = {
   count: prices.length
 };
 localStorage.setItem('sedori_market_site_stats', JSON.stringify(window.marketSiteStats));
+  
+window.updateSiteProfits();
+
   const compareSiteMap = {
   mercari: 'Mercari',
   yahoo: 'Yahoo',
