@@ -3981,7 +3981,32 @@ input.addEventListener('input',function(){
 result.textContent = '入力内容が変更されました。再抽出してください。';
 
 });
+try {
+  window.marketSiteStats = JSON.parse(
+    localStorage.getItem('sedori_market_site_stats') || '{}'
+  ) || {};
 
+  const restoreSiteMap = {
+    mercari: 'Mercari',
+    yahoo: 'Yahoo',
+    flea: 'Flea'
+  };
+
+  Object.keys(restoreSiteMap).forEach(function(site){
+    const stats = window.marketSiteStats[site];
+    const suffix = restoreSiteMap[site];
+
+    if(stats){
+      document.getElementById('compare'+suffix+'Median').textContent =
+        stats.median.toLocaleString('ja-JP')+'円';
+
+      document.getElementById('compare'+suffix+'Count').textContent =
+        stats.count+'件';
+    }
+  });
+} catch(e) {
+  console.warn('相場比較の復元に失敗しました', e);
+}
 document.getElementById('marketBulkAnalyze').onclick = function(){
 const selectedSite = document.getElementById('marketBulkSite').value;
 if (!selectedSite) {
