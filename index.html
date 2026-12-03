@@ -764,6 +764,11 @@ el('keyword').addEventListener('input',()=>{
 if(lastKeyword!==el('keyword').value){
 lastKeyword=el('keyword').value;
 clearMarket();
+  
+if(typeof window.restoreSiteStats === 'function'){
+  window.restoreSiteStats({});
+}
+
 }
 });
 
@@ -1153,7 +1158,15 @@ item=>item.id===p.id
 );
 
 if(!previous||p!==previous){
-return {...p,market:{...market}};
+
+return {
+  ...p,
+  market:{...market},
+  marketSiteStats:JSON.parse(
+    JSON.stringify(window.marketSiteStats || {})
+  )
+};
+
 }
 
 return p;
@@ -1204,6 +1217,11 @@ return;
 
 if(editingId===id){
 restoreMarket(p.market);
+  
+if(typeof window.restoreSiteStats === 'function'){
+  window.restoreSiteStats(p.marketSiteStats || {});
+}
+
 }else if(editingId===oldId&&
 el('keyword').value===oldKeyword){
 restoreMarket(before);
@@ -1215,6 +1233,11 @@ const oldClear=clearForm;
 
 clearForm=function(){
 oldClear();
+  
+if(typeof window.restoreSiteStats === 'function'){
+  window.restoreSiteStats({});
+}
+
 refreshJudge();
 };
 
@@ -3959,6 +3982,43 @@ const main = document.querySelector('main');
 if(!main) return;
 
 main.appendChild(panel);
+  
+window.restoreSiteStats = function(data){
+  window.marketSiteStats = JSON.parse(
+    JSON.stringify(data || {})
+  );
+
+  window.bulkMarketMedian = null;
+
+  const bulkText = document.getElementById('marketBulkText');
+  bulkText.value = '';
+  delete bulkText.dataset.lastBulkSignature;
+
+  document.getElementById('marketBulkResult').textContent = '';
+
+  const siteMap = {
+    mercari: 'Mercari',
+    yahoo: 'Yahoo',
+    flea: 'Flea'
+  };
+
+  Object.keys(siteMap).forEach(function(site){
+    const stats = window.marketSiteStats[site];
+    const suffix = siteMap[site];
+
+    document.getElementById('compare'+suffix+'Median').textContent =
+      stats ? stats.median.toLocaleString('ja-JP')+'円' : '未調査';
+
+    document.getElementById('compare'+suffix+'Count').textContent =
+      stats ? stats.count+'件' : '－';
+  });
+
+  localStorage.setItem(
+    'sedori_market_site_stats',
+    JSON.stringify(window.marketSiteStats)
+  );
+};
+
 document.getElementById('marketCompareReset').onclick = function(){
   if(!confirm('3サイトの相場比較をリセットしますか？')) return;
 
