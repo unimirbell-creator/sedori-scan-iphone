@@ -4142,6 +4142,7 @@ window.marketSiteStats[selectedSite] = {
   median: median,
   count: prices.length
 };
+localStorage.setItem('sedori_market_site_stats', JSON.stringify(window.marketSiteStats)); JSON.stringify(window.marketSiteStats));
   const compareSiteMap = {
   mercari: 'Mercari',
   yahoo: 'Yahoo',
