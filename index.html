@@ -3997,7 +3997,9 @@ window.updateSiteProfits = function(){
   const cost = Number(costInput.value);
   const buyship = Number(document.getElementById('buyship').value);
   const shipping = Number(document.getElementById('shipping').value);
-const target = Number(document.getElementById('target').value);
+const targetInput = document.getElementById('target');
+const target = Number(targetInput.value);
+const targetValid = targetInput.value.trim() !== '' && Number.isFinite(target) && target >= 0;
   const sites = [
     {key:'mercari', suffix:'Mercari', fee:10},
     {key:'yahoo', suffix:'Yahoo', fee:10},
@@ -4016,7 +4018,7 @@ const maxCell = document.getElementById(
 );
 
 if(maxCell){
-  if(!stats){
+  if(!stats || !targetValid){
     maxCell.textContent = '－';
     maxCell.style.color = '';
   }else{
