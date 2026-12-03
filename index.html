@@ -4589,6 +4589,16 @@ multiQueue.forEach(function(item, index){
 
   card.appendChild(title);
   card.appendChild(details);
+  const researchButton = document.createElement('button');
+
+researchButton.type = 'button';
+
+researchButton.textContent = 'この商品をリサーチする';
+
+researchButton.style.cssText =
+  'width:100%;margin-top:12px;padding:12px;background:#2563eb;color:white;border:none;border-radius:8px;font-size:14px;font-weight:bold;';
+
+card.appendChild(researchButton);
   queuePanel.appendChild(card);
 
 });
