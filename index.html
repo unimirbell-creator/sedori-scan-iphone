@@ -4446,5 +4446,48 @@ result.textContent += '\n入力済みの価格は上書きしていません。'
 })();
 </script>
 
+<!-- v2.7.0 複数商品一括取り込み -->
+<section id="multiImportPanel">
+  <h2>複数商品一括取り込み</h2>
+
+  <p style="font-size:13px;color:#64748b;">
+    オフモールの商品一覧からコピーした文章を貼り付けてください。
+  </p>
+
+  <textarea id="multiImportText"
+    rows="8"
+    placeholder="複数商品の文章をここに貼り付け"
+    style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font-size:16px;">
+  </textarea>
+
+  <label for="multiImportMin">最低仕入れ価格（円）</label>
+
+  <input id="multiImportMin"
+    type="number"
+    min="0"
+    value="10000">
+
+  <button id="multiImportAnalyze"
+    type="button"
+    style="background:#2563eb;color:white;width:100%;margin-top:10px;">
+    複数商品を一括解析
+  </button>
+
+  <div id="multiImportResult"
+    style="margin-top:15px;">
+  </div>
+</section>
+
+<script>
+(function(){
+  const panel = document.getElementById('multiImportPanel');
+  const main = document.querySelector('main');
+
+  if(panel && main){
+    main.appendChild(panel);
+  }
+})();
+</script>
+
 </body>
 </html>
