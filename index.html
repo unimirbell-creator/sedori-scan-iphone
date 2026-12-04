@@ -4899,6 +4899,7 @@ card.appendChild(profitBox);
 researchButton.type = 'button';
 
 researchButton.textContent = 'この商品をリサーチする';
+researchButton.dataset.bulkIndex = String(index);
 
 researchButton.style.cssText =
   'width:100%;margin-top:12px;padding:12px;background:#2563eb;color:white;border:none;border-radius:8px;font-size:14px;font-weight:bold;';
@@ -4946,7 +4947,50 @@ el('keyword').value = researchName;
 saveData();
 
 renderMultiQueue();
+document.getElementById('bulkResearchNav').style.display = 'block';
+document.getElementById('bulkResearchPosition').textContent =
+  'リサーチ中：' + (index + 1) + ' / ' + multiQueue.length + '件';
+const completedCount = multiQueue.filter(function(product){
+  return product.status === '調査済み';
+}).length;
 
+const progressPercent = multiQueue.length
+  ? Math.round(completedCount / multiQueue.length * 100)
+  : 0;
+
+document.getElementById('bulkResearchProgress').textContent =
+  '調査完了：' + completedCount + ' / ' + multiQueue.length + '件（' + progressPercent + '%）';
+
+document.getElementById('bulkResearchProgressBar').value = progressPercent;
+document.getElementById('bulkPrevBtn').disabled = index === 0;
+document.getElementById('bulkNextBtn').disabled = index >= multiQueue.length - 1;
+document.getElementById('bulkPrevBtn').style.opacity = index === 0 ? '0.4' : '1';
+document.getElementById('bulkNextBtn').style.opacity = index >= multiQueue.length - 1 ? '0.4' : '1';
+function moveBulkResearch(targetIndex){
+  if(activeResearchIndex !== index) return;
+  if(targetIndex < 0 || targetIndex >= multiQueue.length) return;
+
+  const targetButton = document.querySelector(
+    'button[data-bulk-index="' + targetIndex + '"]'
+  );
+
+  if(!targetButton){
+    alert('対象商品が表示されていません。商品一覧の絞り込みを確認してください。');
+    return;
+  }
+
+  targetButton.click();
+}
+
+document.getElementById('bulkPrevBtn').onclick = function(){
+  moveBulkResearch(index - 1);
+};
+
+document.getElementById('bulkNextBtn').onclick = function(){
+  moveBulkResearch(index + 1);
+};
+
+  
 el('keyword').scrollIntoView({
     behavior: 'smooth',
     block: 'center'
