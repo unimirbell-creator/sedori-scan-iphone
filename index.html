@@ -1612,22 +1612,28 @@ return;
 
 }
 
-if(!products.length){
-
-alert('登録商品がありません');
-return;
-
-}
-
 try{
 
+const queueBackup = JSON.parse(
+  localStorage.getItem('sedori_iphone_multi_queue_v27') || '[]'
+);
+
+if(!Array.isArray(queueBackup)){
+  throw new Error('一括リサーチデータが不正です');
+}
+
+if(!products.length && !queueBackup.length){
+  alert('バックアップ対象の商品がありません');
+  return;
+}
 const now=new Date();
 
 const backup={
 app:'sedori-scan-iphone',
 version:1,
 created:now.toISOString(),
-products:products
+products:products,
+multiQueue:queueBackup
 };
 
 const blob=new Blob(
