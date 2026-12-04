@@ -4532,6 +4532,52 @@ result.after(queuePanel);
 }
   let multiQueue = loadMultiQueue();
 let activeResearchIndex = null;
+  function getQueueProfit(item){
+
+  const research = item.research;
+
+  if(!research || !research.data) return null;
+
+  const data = research.data;
+  const stats = research.marketSiteStats || {};
+
+  const sites = [
+    {key:'mercari',name:'メルカリ',fee:10},
+    {key:'yahoo',name:'ヤフオク',fee:10},
+    {key:'flea',name:'ヤフーフリマ',fee:5}
+  ];
+
+  const results = [];
+
+  sites.forEach(function(site){
+
+    const price = Number(stats[site.key]?.median);
+
+    if(!Number.isFinite(price) || price <= 0) return;
+
+    const fee = Math.floor(price * site.fee / 100);
+
+    const profit = price - fee
+      - Number(data.cost)
+      - Number(data.buyship || 0)
+      - Number(data.shipping ?? 750);
+
+    if(!Number.isFinite(profit)) return;
+
+    results.push({
+      name: site.name,
+      profit: profit
+    });
+
+  });
+
+  results.sort(function(a,b){
+    return b.profit - a.profit;
+  });
+
+  return results[0] || null;
+
+}
   function renderMultiQueue(){
 
   queuePanel.textContent = '';
