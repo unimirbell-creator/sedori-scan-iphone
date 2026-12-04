@@ -4585,7 +4585,11 @@ multiQueue.forEach(function(item, index){
   details.textContent = [
     '仕入れ価格：' + item.price.toLocaleString('ja-JP') + '円',
     '商品ランク：' + (item.rank || '不明'),
-    '調査状況：' + (item.status || '未調査')
+    '調査状況：' + (
+  activeResearchIndex === index
+    ? 'リサーチ中'
+    : (item.status || '未調査')
+)
   ].join('\n');
 
   card.appendChild(title);
@@ -4622,7 +4626,9 @@ el('keyword').value = researchName;
 
   saveData();
 
-  el('keyword').scrollIntoView({
+renderMultiQueue();
+
+el('keyword').scrollIntoView({
     behavior: 'smooth',
     block: 'center'
   });
