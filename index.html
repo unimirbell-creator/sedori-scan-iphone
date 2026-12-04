@@ -4531,6 +4531,7 @@ result.after(queuePanel);
   }
 }
   let multiQueue = loadMultiQueue();
+let activeResearchIndex = null;
   function renderMultiQueue(){
 
   queuePanel.textContent = '';
@@ -4612,7 +4613,9 @@ researchButton.style.cssText =
 
   clearForm();
 
-  el('keyword').value = researchName;
+activeResearchIndex = index;
+
+el('keyword').value = researchName;
   el('cost').value = item.price;
   el('productUrl').value = item.url || '';
   el('buyship').value = item.shipping || 0;
