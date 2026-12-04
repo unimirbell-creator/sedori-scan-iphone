@@ -4666,7 +4666,41 @@ if(
   return;
 }
 
-alert('調査対象商品の確認に成功しました。');
+const researchStats = JSON.parse(
+  JSON.stringify(window.marketSiteStats || {})
+);
+
+const hasMarket = ['mercari', 'yahoo', 'flea'].some(function(site){
+  return Number(researchStats[site]?.median) > 0;
+});
+
+if(!hasMarket){
+  alert('成約相場を1サイト以上調査してください。');
+  return;
+}
+
+const nextQueue = multiQueue.map(function(product, i){
+  if(i !== index) return product;
+
+  return {
+    ...product,
+    status: '調査済み',
+    research: {
+      data: getData(),
+      marketSiteStats: researchStats,
+      savedAt: new Date().toISOString()
+    }
+  };
+});
+
+if(!saveMultiQueue(nextQueue)) return;
+
+multiQueue = nextQueue;
+activeResearchIndex = null;
+
+renderMultiQueue();
+
+alert('調査結果を保存しました。');
 
 });
 
