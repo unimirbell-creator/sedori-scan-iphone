@@ -79,6 +79,15 @@ button{width:100%;padding:15px;border:0;border-radius:9px;color:white;font-size:
 
 <section>
 <h2>商品リサーチ</h2>
+  <div id="bulkResearchNav" style="display:none;background:#f1f5f9;padding:12px;border-radius:10px;margin-bottom:12px;">
+  <div id="bulkResearchPosition" style="font-weight:bold;margin-bottom:8px;"></div>
+  <div id="bulkResearchProgress" style="font-size:13px;margin-bottom:6px;"></div>
+  <progress id="bulkResearchProgressBar" value="0" max="100" style="width:100%;height:16px;"></progress>
+  <div style="display:flex;gap:8px;margin-top:10px;">
+    <button type="button" id="bulkPrevBtn" style="flex:1;background:#64748b;">前の商品へ</button>
+    <button type="button" id="bulkNextBtn" style="flex:1;background:#2563eb;">次の商品へ</button>
+  </div>
+</div>
 <label>商品名・型番</label>
 <input id="keyword" placeholder="例：Canon A4000 IS">
 <button class="mercari" onclick="search('mercari')">メルカリ 売り切れ検索</button>
