@@ -4635,7 +4635,19 @@ el('keyword').scrollIntoView({
 
 });
 card.appendChild(researchButton);
-  queuePanel.appendChild(card);
+
+const saveResearchButton = document.createElement('button');
+
+saveResearchButton.type = 'button';
+
+saveResearchButton.textContent = '調査結果を保存する';
+
+saveResearchButton.style.cssText =
+  'width:100%;margin-top:8px;padding:12px;background:#16a34a;color:white;border:none;border-radius:8px;font-size:14px;font-weight:bold;';
+
+card.appendChild(saveResearchButton);
+
+queuePanel.appendChild(card);
 
 });
 }
