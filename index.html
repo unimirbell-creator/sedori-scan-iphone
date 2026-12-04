@@ -4532,8 +4532,10 @@ result.after(queuePanel);
 }
   let multiQueue = loadMultiQueue();
 let activeResearchIndex = null;
-  let multiQueueFilter = 'all';
-  function getQueueProfit(item){
+let multiQueueFilter = 'all';
+  let multiQueueSort = 'default';
+function getQueueProfit(item){
+  
 
   const research = item.research;
 
@@ -4609,12 +4611,32 @@ filterSelect.addEventListener('change', function(){
 });
 
 queuePanel.appendChild(filterSelect);
+    const sortSelect = document.createElement('select');
+
+sortSelect.innerHTML = `
+  <option value="default">登録順</option>
+  <option value="profit">利益が高い順</option>
+  <option value="cost">仕入れ価格が安い順</option>
+`;
+
+sortSelect.style.cssText =
+  'width:100%;padding:12px;margin-bottom:12px;border:1px solid #cbd5e1;border-radius:8px;font-size:16px;';
+
+sortSelect.value = multiQueueSort;
+
+sortSelect.addEventListener('change', function(){
+  multiQueueSort = sortSelect.value;
+  renderMultiQueue();
+});
+
+queuePanel.appendChild(sortSelect);
     const displayCount = document.createElement('div');
 
 displayCount.style.cssText =
   'font-size:13px;color:#64748b;margin-bottom:12px;';
 
 queuePanel.appendChild(displayCount);
+    
 
 let visibleCount = 0;
 if(multiQueue.length === 0){
@@ -4631,7 +4653,32 @@ if(multiQueue.length === 0){
   return;
 
 }
-multiQueue.forEach(function(item, index){
+const sortedQueue = multiQueue.map(function(item, index){
+  return {
+    item: item,
+    index: index,
+    profit: getQueueProfit(item)
+  };
+});
+
+if(multiQueueSort === 'profit'){
+  sortedQueue.sort(function(a, b){
+    if(!a.profit && !b.profit) return a.index - b.index;
+    if(!a.profit) return 1;
+    if(!b.profit) return -1;
+    return b.profit.profit - a.profit.profit || a.index - b.index;
+  });
+}
+
+if(multiQueueSort === 'cost'){
+  sortedQueue.sort(function(a, b){
+    return Number(a.item.price) - Number(b.item.price) || a.index - b.index;
+  });
+}
+
+sortedQueue.forEach(function(entry){
+  const item = entry.item;
+  const index = entry.index;
 if(multiQueueFilter === 'unresearched' &&
    item.status === '調査済み') return;
 
