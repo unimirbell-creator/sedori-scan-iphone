@@ -4645,7 +4645,20 @@ saveResearchButton.textContent = '調査結果を保存する';
 saveResearchButton.style.cssText =
   'width:100%;margin-top:8px;padding:12px;background:#16a34a;color:white;border:none;border-radius:8px;font-size:14px;font-weight:bold;';
 
+
+saveResearchButton.addEventListener('click', function(){
+
+  if(activeResearchIndex !== index){
+    alert('この商品はリサーチ中ではありません。');
+    return;
+  }
+
+  alert('調査対象商品の確認に成功しました。');
+
+});
+
 card.appendChild(saveResearchButton);
+
 
 queuePanel.appendChild(card);
 
