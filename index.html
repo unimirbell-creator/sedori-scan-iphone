@@ -4640,6 +4640,48 @@ multiQueue.forEach(function(item, index){
 
   card.appendChild(title);
   card.appendChild(details);
+  const queueProfit = getQueueProfit(item);
+
+const profitBox = document.createElement('div');
+
+profitBox.style.cssText =
+  'margin-top:10px;padding:12px;background:#f8fafc;border-radius:8px;white-space:pre-line;font-size:14px;font-weight:bold;';
+
+if(queueProfit){
+
+  const target = Number(item.research.data.target || 2000);
+
+  const profit = queueProfit.profit;
+
+  const siteName = profit > 0
+    ? queueProfit.name
+    : 'なし';
+
+  const judgment = profit < 0
+    ? '赤字・仕入れ注意'
+    : profit >= target
+      ? '目標利益達成'
+      : '目標利益未達成';
+
+  profitBox.style.color = profit >= target
+    ? '#16a34a'
+    : profit < 0
+      ? '#dc2626'
+      : '#d97706';
+
+  profitBox.textContent =
+    'おすすめ販売サイト：' + siteName + '\n' +
+    '予想利益：' + profit.toLocaleString('ja-JP') + '円\n' +
+    judgment;
+
+}else{
+
+  profitBox.style.color = '#64748b';
+  profitBox.textContent = '予想利益：未算出';
+
+}
+
+card.appendChild(profitBox);
   const researchButton = document.createElement('button');
 
 researchButton.type = 'button';
