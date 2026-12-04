@@ -4532,6 +4532,7 @@ result.after(queuePanel);
 }
   let multiQueue = loadMultiQueue();
 let activeResearchIndex = null;
+  let multiQueueFilter = 'all';
   function getQueueProfit(item){
 
   const research = item.research;
@@ -4588,6 +4589,26 @@ let activeResearchIndex = null;
     '未調査商品一覧（' + multiQueue.length + '件）';
 
   queuePanel.appendChild(heading);
+    const filterSelect = document.createElement('select');
+
+filterSelect.innerHTML = `
+  <option value="all">全商品</option>
+  <option value="unresearched">未調査のみ</option>
+  <option value="researched">調査済みのみ</option>
+  <option value="profit">利益2,000円以上</option>
+`;
+
+filterSelect.style.cssText =
+  'width:100%;padding:12px;margin-bottom:12px;border:1px solid #cbd5e1;border-radius:8px;font-size:16px;';
+
+filterSelect.value = multiQueueFilter;
+
+filterSelect.addEventListener('change', function(){
+  multiQueueFilter = filterSelect.value;
+  renderMultiQueue();
+});
+
+queuePanel.appendChild(filterSelect);
 if(multiQueue.length === 0){
 
   const empty = document.createElement('p');
@@ -4602,7 +4623,17 @@ if(multiQueue.length === 0){
 
 }
 multiQueue.forEach(function(item, index){
+if(multiQueueFilter === 'unresearched' &&
+   item.status === '調査済み') return;
 
+if(multiQueueFilter === 'researched' &&
+   item.status !== '調査済み') return;
+
+if(multiQueueFilter === 'profit'){
+  const result = getQueueProfit(item);
+
+  if(!result || result.profit < 2000) return;
+}
   const card = document.createElement('div');
 
   card.style.cssText =
