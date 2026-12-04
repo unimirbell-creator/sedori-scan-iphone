@@ -4624,7 +4624,26 @@ el('keyword').value = researchName;
   el('productUrl').value = item.url || '';
   el('buyship').value = item.shipping || 0;
 
-  saveData();
+ if(item.research && item.research.data){
+
+  Object.entries(item.research.data).forEach(function([key, value]){
+    const field = document.getElementById(key);
+    if(ids.includes(key) && field){
+      field.value = value;
+    }
+  });
+
+  if(typeof window.restoreSiteStats === 'function'){
+    window.restoreSiteStats(
+      item.research.marketSiteStats || {}
+    );
+  }
+
+  calculate(true);
+
+}
+
+saveData();
 
 renderMultiQueue();
 
