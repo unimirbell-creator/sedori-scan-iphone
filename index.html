@@ -4680,6 +4680,41 @@ function getQueueProfit(item){
   '一括リサーチ商品一覧（全' + multiQueue.length + '件）';
 
   queuePanel.appendChild(heading);
+    const deleteAllButton = document.createElement('button');
+deleteAllButton.type = 'button';
+deleteAllButton.textContent = '一括リサーチ商品を全件削除する';
+deleteAllButton.style.cssText =
+  'width:100%;padding:12px;margin-bottom:12px;background:#dc2626;color:white;border:none;border-radius:8px;font-size:14px;font-weight:bold;';
+    deleteAllButton.disabled = multiQueue.length === 0;
+
+deleteAllButton.addEventListener('click', function(){
+  if(activeResearchIndex !== null){
+    alert('リサーチ中は一括削除できません。先に調査結果を保存してください。');
+    return;
+  }
+
+  if(multiQueue.length === 0) return;
+
+  if(!confirm(
+    '一括リサーチ商品' + multiQueue.length + '件をすべて削除しますか？\n保存済みの調査結果も削除されます。'
+  )) return;
+
+  if(!confirm(
+    '本当に全件削除しますか？\nこの操作は取り消せません。'
+  )) return;
+
+  if(!saveMultiQueue([])) return;
+
+  multiQueue = [];
+  activeResearchIndex = null;
+  multiQueueFilter = 'all';
+  multiQueueSort = 'default';
+
+  renderMultiQueue();
+
+  alert('一括リサーチ商品をすべて削除しました。');
+});
+queuePanel.appendChild(deleteAllButton);
     const filterSelect = document.createElement('select');
 
 filterSelect.innerHTML = `
