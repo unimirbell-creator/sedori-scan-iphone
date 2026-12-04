@@ -4989,7 +4989,38 @@ alert('調査結果を保存しました。');
 });
 
 card.appendChild(saveResearchButton);
+const deleteButton = document.createElement('button');
+deleteButton.type = 'button';
+deleteButton.textContent = 'この商品を削除する';
+deleteButton.style.cssText =
+  'width:100%;margin-top:8px;padding:12px;background:#dc2626;color:white;border:none;border-radius:8px;font-size:14px;font-weight:bold;';
+deleteButton.addEventListener('click', function(){
+  if(activeResearchIndex !== null){
+    alert('リサーチ中は商品を削除できません。先に調査結果を保存してください。');
+    return;
+  }
 
+  const deleteName = [
+    item.brand,
+    item.model || item.name
+  ].filter(Boolean).join(' ');
+
+  if(!confirm(
+    deleteName + 'を削除しますか？\n保存済みの調査結果も削除されます。'
+  )) return;
+
+  const nextQueue = multiQueue.filter(function(product, i){
+    return i !== index;
+  });
+
+  if(!saveMultiQueue(nextQueue)) return;
+
+  multiQueue = nextQueue;
+  renderMultiQueue();
+
+  alert('商品を削除しました。');
+});
+card.appendChild(deleteButton);
 
 queuePanel.appendChild(card);
 
