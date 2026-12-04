@@ -4609,7 +4609,16 @@ filterSelect.addEventListener('change', function(){
 });
 
 queuePanel.appendChild(filterSelect);
+    const displayCount = document.createElement('div');
+
+displayCount.style.cssText =
+  'font-size:13px;color:#64748b;margin-bottom:12px;';
+
+queuePanel.appendChild(displayCount);
+
+let visibleCount = 0;
 if(multiQueue.length === 0){
+  displayCount.textContent = '全0件中 0件を表示';
 
   const empty = document.createElement('p');
 
@@ -4634,6 +4643,7 @@ if(multiQueueFilter === 'profit'){
 
   if(!result || result.profit < 2000) return;
 }
+  visibleCount++;
   const card = document.createElement('div');
 
   card.style.cssText =
@@ -4848,6 +4858,23 @@ card.appendChild(saveResearchButton);
 queuePanel.appendChild(card);
 
 });
+    displayCount.textContent =
+  '全' + multiQueue.length + '件中 ' +
+  visibleCount + '件を表示';
+
+if(visibleCount === 0){
+
+  const noMatch = document.createElement('p');
+
+  noMatch.style.cssText =
+    'color:#64748b;text-align:center;padding:16px;';
+
+  noMatch.textContent =
+    '条件に一致する商品がありません。';
+
+  queuePanel.appendChild(noMatch);
+
+}
 }
   renderMultiQueue();
   button.addEventListener('click', function(){
