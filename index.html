@@ -1705,7 +1705,11 @@ await file.text()
 if(
 backup.app!=='sedori-scan-iphone'||
 backup.version!==1||
-!Array.isArray(backup.products)
+!Array.isArray(backup.products)||
+(
+  backup.multiQueue !== undefined &&
+  !Array.isArray(backup.multiQueue)
+)
 ){
 
 throw new Error();
@@ -1732,7 +1736,54 @@ if(!valid){
 throw new Error();
 
 }
+const incomingQueue = backup.multiQueue || [];
 
+const validQueue = incomingQueue.every(function(item){
+  return item &&
+    typeof item === 'object' &&
+    !Array.isArray(item) &&
+    typeof item.brand === 'string' &&
+    typeof item.name === 'string' &&
+    typeof item.model === 'string' &&
+    Number.isFinite(item.price) &&
+    item.price > 0 &&
+    ['未調査','調査済み'].includes(item.status);
+});
+
+if(!validQueue){
+  throw new Error('一括リサーチデータが不正です');
+}
+  const currentQueue = JSON.parse(
+  localStorage.getItem('sedori_iphone_multi_queue_v27') || '[]'
+);
+
+if(!Array.isArray(currentQueue)){
+  throw new Error('現在の商品データが不正です');
+}
+
+const queueKey = function(item){
+  return JSON.stringify([
+    item.brand,
+    item.name,
+    item.model,
+    item.price,
+    item.rank
+  ]);
+};
+
+const existingQueueKeys = new Set(
+  currentQueue.map(queueKey)
+);
+
+const queueAdditions = [];
+
+incomingQueue.forEach(function(item){
+  const key = queueKey(item);
+  if(!existingQueueKeys.has(key)){
+    queueAdditions.push(item);
+    existingQueueKeys.add(key);
+  }
+});
 const existingIds=new Set(
 products.map(p=>p.id)
 );
@@ -1750,7 +1801,7 @@ existingIds.add(p.id);
 
 });
 
-if(!additions.length){
+if(!additions.length && !queueAdditions.length){
 
 alert('追加する商品はありません。既存商品は変更されません。');
 
@@ -1759,8 +1810,9 @@ return;
 }
 
 if(!confirm(
-additions.length+
-'件の商品を復元しますか？既存の商品は残ります。'
+  '通常の登録商品：' + additions.length + '件\n' +
+  '一括リサーチ商品：' + queueAdditions.length + '件\n\n' +
+  '復元しますか？既存の商品は残ります。'
 ))return;
 
 const next=[
@@ -1768,19 +1820,50 @@ const next=[
 ...additions
 ];
 
-if(!saveProducts(next))return;
+if(additions.length > 0){
+  if(!saveProducts(next)) return;
+}
+if(queueAdditions.length > 0){
+  const nextQueue = [
+    ...currentQueue,
+    ...queueAdditions
+  ];
 
+  try{
+  localStorage.setItem(
+    'sedori_iphone_multi_queue_v27',
+    JSON.stringify(nextQueue)
+  );
+}catch(error){
+  renderList();
+  updateBackupStatus();
+
+  alert(
+    '通常の登録商品：' + additions.length + '件復元\n' +
+    '一括リサーチ商品の保存に失敗しました。\n' +
+    'バックアップファイルを残して再度お試しください。'
+  );
+
+  return;
+}
+}
 el('filter').value='all';
 
 renderList();
 
 updateBackupStatus();
 
-el('backupStatus').textContent=
-additions.length+'件の商品を復元しました';
+const restoreMessage =
+  '通常の登録商品：' + additions.length + '件\n' +
+  '一括リサーチ商品：' + queueAdditions.length + '件\n' +
+  '復元が完了しました。';
 
-alert('復元が完了しました');
+el('backupStatus').textContent = restoreMessage;
 
+alert(restoreMessage);
+if(queueAdditions.length > 0){
+  window.location.reload();
+}
 }catch(e){
 
 alert('復元できませんでした。バックアップファイルを確認してください。');
