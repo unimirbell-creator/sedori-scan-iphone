@@ -4653,7 +4653,20 @@ saveResearchButton.addEventListener('click', function(){
     return;
   }
 
-  alert('調査対象商品の確認に成功しました。');
+  const expectedName = [
+  item.brand,
+  item.model || item.name
+].filter(Boolean).join(' ');
+
+if(
+  el('keyword').value.trim() !== expectedName ||
+  Number(el('cost').value) !== Number(item.price)
+){
+  alert('商品名または仕入れ価格が変更されています。再度リサーチを開始してください。');
+  return;
+}
+
+alert('調査対象商品の確認に成功しました。');
 
 });
 
