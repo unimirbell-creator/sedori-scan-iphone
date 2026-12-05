@@ -4347,8 +4347,8 @@ window.updateSiteProfits();
       field.value = savedPrices[i-1] ?? '';
     }
   }
-document.getElementById('marketPrice1').dispatchEvent(new Event('input', {bubbles:true}));
-  window.bulkMarketMedian = stats ? stats.median : null;
+window.bulkMarketMedian = stats ? stats.median : null;
+document.getElementById('marketPrice1').dispatchEvent(new Event('input',{bubbles:true}));
 
   delete input.dataset.lastBulkSignature;
   input.value = '';
