@@ -87,6 +87,7 @@ button{width:100%;padding:15px;border:0;border-radius:9px;color:white;font-size:
     <button type="button" id="bulkPrevBtn" style="flex:1;background:#64748b;">前の商品へ</button>
     <button type="button" id="bulkNextBtn" style="flex:1;background:#2563eb;">次の商品へ</button>
   </div>
+    <button type="button" id="bulkSaveNextBtn" style="width:100%;margin-top:8px;background:#397c40;">調査結果を保存して次へ</button>
 </div>
 <label>商品名・型番</label>
 <input id="keyword" placeholder="例：Canon A4000 IS">
@@ -4998,7 +4999,41 @@ document.getElementById('bulkPrevBtn').onclick = function(){
 document.getElementById('bulkNextBtn').onclick = function(){
   moveBulkResearch(index + 1);
 };
+document.getElementById('bulkSaveNextBtn').onclick = function(){
+  if(activeResearchIndex !== index) return;
 
+  const saveButton = document.querySelector(
+    'button[data-bulk-save-index="' + index + '"]'
+  );
+
+  if(!saveButton){
+    alert('保存ボタンが見つかりません。');
+    return;
+  }
+
+  saveButton.click();
+
+  if(activeResearchIndex !== null) return;
+
+  const nextIndex = index + 1;
+
+  if(nextIndex >= multiQueue.length){
+    document.getElementById('bulkResearchNav').style.display = 'none';
+    alert('最後の商品の調査結果を保存しました。');
+    return;
+  }
+
+  const nextButton = document.querySelector(
+    'button[data-bulk-index="' + nextIndex + '"]'
+  );
+
+  if(!nextButton){
+    alert('保存しました。次の商品を表示するには絞り込みを確認してください。');
+    return;
+  }
+
+  nextButton.click();
+};
   
 el('keyword').scrollIntoView({
     behavior: 'smooth',
@@ -5011,7 +5046,7 @@ card.appendChild(researchButton);
 const saveResearchButton = document.createElement('button');
 
 saveResearchButton.type = 'button';
-
+saveResearchButton.dataset.bulkSaveIndex = String(index);
 saveResearchButton.textContent = '調査結果を保存する';
 
 saveResearchButton.style.cssText =
@@ -5069,7 +5104,7 @@ if(!saveMultiQueue(nextQueue)) return;
 
 multiQueue = nextQueue;
 activeResearchIndex = null;
-
+document.getElementById('bulkResearchNav').style.display = 'none';
 renderMultiQueue();
 
 alert('調査結果を保存しました。');
