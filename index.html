@@ -4447,7 +4447,16 @@ try {
     }
   });
   
-const restoredSite = document.getElementById('marketBulkSite').value;
+const siteField = document.getElementById('marketBulkSite');
+
+if(!siteField.value){
+  siteField.value = ['mercari','yahoo','flea'].find(site =>
+    Array.isArray(window.marketSiteStats[site]?.prices) &&
+    window.marketSiteStats[site].prices.length > 0
+  ) || '';
+}
+
+const restoredSite = siteField.value;
 const restoredStats = window.marketSiteStats[restoredSite];
 
 if(restoredStats && Array.isArray(restoredStats.prices)){
