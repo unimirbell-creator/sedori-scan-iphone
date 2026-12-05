@@ -743,12 +743,74 @@ saveMarket();
 }
 
 marketIds.forEach(id=>{
+el(id).addEventListener('focus',()=>{
+  el(id).dataset.previousValue = el(id).value;
+});
 el(id).addEventListener('input',(event)=>{
-if(event.isTrusted){
-  window.bulkMarketMedian = null;
+if(event.isTrusted && /^marketPrice\d+$/.test(id)){
+  const site = el('marketBulkSite').value;
+  const stats = (window.marketSiteStats || {})[site];
+const oldPrice = Number(el(id).dataset.previousValue);
+const newPrice = Number(el(id).value);
+
+  const priceIndex = stats && Array.isArray(stats.prices)
+    ? stats.prices.indexOf(oldPrice)
+    : -1;
+
+  if(window.bulkMarketMedian != null &&
+     stats && Array.isArray(stats.prices) &&
+     (!Number.isSafeInteger(newPrice) || newPrice <= 0)){
+    return;
+  }
+
+  if(window.bulkMarketMedian != null && priceIndex >= 0){
+    if(Number.isSafeInteger(newPrice) && newPrice > 0){
+      stats.prices[priceIndex] = newPrice;
+
+      const sorted = [...stats.prices].sort((a,b)=>a-b);
+
+            stats.median = marketMedian(sorted);
+      stats.count = sorted.length;
+         window.bulkMarketMedian = stats.median;
+
+      localStorage.setItem(
+        'sedori_market_site_stats',
+        JSON.stringify(window.marketSiteStats)
+      );
+
+      const suffix = {
+        mercari: 'Mercari',
+        yahoo: 'Yahoo',
+        flea: 'Flea'
+      }[site];
+
+      if(suffix){
+        el('compare'+suffix+'Median').textContent =
+          stats.median.toLocaleString('ja-JP')+'円';
+
+        el('compare'+suffix+'Count').textContent =
+          stats.count+'件';
+      }
+
+      if(typeof window.updateSiteProfits === 'function'){
+        window.updateSiteProfits();
+      }
+     }else{
+      return;
+    }
+  }else{
+    if(window.bulkMarketMedian != null &&
+       stats && Array.isArray(stats.prices)){
+      el(id).value = el(id).dataset.previousValue || '';
+      return;
+    }
+
+    window.bulkMarketMedian = null;
+  }
 }
 updateMarket();
 saveMarket();
+el(id).dataset.previousValue = el(id).value;
 });
 });
 
