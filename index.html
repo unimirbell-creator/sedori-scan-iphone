@@ -4516,7 +4516,8 @@ window.bulkMarketMedian = median;
 window.marketSiteStats = window.marketSiteStats || {};
 window.marketSiteStats[selectedSite] = {
   median: median,
-  count: prices.length
+  count: prices.length,
+  prices: [...prices]
 };
 localStorage.setItem('sedori_market_site_stats', JSON.stringify(window.marketSiteStats));
   
