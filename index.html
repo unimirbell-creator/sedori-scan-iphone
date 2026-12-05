@@ -792,8 +792,28 @@ const newPrice = Number(el(id).value);
           stats.count+'件';
       }
 
-      if(typeof window.updateSiteProfits === 'function'){
+            if(typeof window.updateSiteProfits === 'function'){
         window.updateSiteProfits();
+      }
+
+      const bulkResult = el('marketBulkResult');
+      if(bulkResult){
+        const avg = Math.round(
+          sorted.reduce((a,b)=>a+b,0)/sorted.length
+        );
+
+        bulkResult.textContent = [
+          '抽出件数：'+sorted.length+'件',
+          '平均価格：'+yen(avg),
+          '中央値：'+yen(stats.median),
+          '最低価格：'+yen(sorted[0]),
+          '最高価格：'+yen(sorted[sorted.length-1]),
+          '',
+          '変更後の価格：',
+          sorted.map(n=>yen(n)).join(' / '),
+          '',
+          '手動変更を反映しました。'
+        ].join('\n');
       }
      }else{
       return;
