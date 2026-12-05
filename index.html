@@ -4256,9 +4256,22 @@ window.restoreSiteStats = function(data){
  const restoredSite = document.getElementById('marketBulkSite').value;
 const restoredStats = window.marketSiteStats[restoredSite];
 
+const savedPrices = restoredStats && Array.isArray(restoredStats.prices)
+  ? restoredStats.prices
+  : [];
+
+for(let i=1;i<=10;i++){
+  const field = document.getElementById('marketPrice'+i);
+  if(field){
+    field.value = savedPrices[i-1] ?? '';
+  }
+}
+
 window.bulkMarketMedian = restoredStats
   ? restoredStats.median
   : null;
+
+updateMarket();
 
   const bulkText = document.getElementById('marketBulkText');
   bulkText.value = '';
