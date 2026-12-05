@@ -649,6 +649,20 @@ marketIds.push('marketCompetition','marketSold');
 const marketKey='sedori_iphone_market_v15';
 
 function marketValues(){
+const site = document.getElementById('marketBulkSite')?.value;
+const stats = (window.marketSiteStats || {})[site];
+
+if(
+  window.bulkMarketMedian != null &&
+  stats &&
+  Array.isArray(stats.prices)
+){
+  return [...stats.prices]
+  .map(Number)
+  .filter(n=>Number.isSafeInteger(n)&&n>0)
+  .sort((a,b)=>a-b);
+}
+
 return marketIds.slice(0,10)
 .map(id=>Number(el(id).value))
 .filter(n=>Number.isSafeInteger(n)&&n>0)
@@ -729,8 +743,11 @@ saveMarket();
 }
 
 marketIds.forEach(id=>{
-el(id).addEventListener('input',()=>{
-window.bulkMarketMedian = null;updateMarket();
+el(id).addEventListener('input',(event)=>{
+if(event.isTrusted){
+  window.bulkMarketMedian = null;
+}
+updateMarket();
 saveMarket();
 });
 });
@@ -4236,7 +4253,12 @@ window.restoreSiteStats = function(data){
     JSON.stringify(data || {})
   );
 
-  window.bulkMarketMedian = null;
+ const restoredSite = document.getElementById('marketBulkSite').value;
+const restoredStats = window.marketSiteStats[restoredSite];
+
+window.bulkMarketMedian = restoredStats
+  ? restoredStats.median
+  : null;
 
   const bulkText = document.getElementById('marketBulkText');
   bulkText.value = '';
@@ -4330,6 +4352,21 @@ try {
     }
   });
   
+const restoredSite = document.getElementById('marketBulkSite').value;
+const restoredStats = window.marketSiteStats[restoredSite];
+
+if(restoredStats && Array.isArray(restoredStats.prices)){
+  for(let i=1;i<=10;i++){
+    const field = document.getElementById('marketPrice'+i);
+    if(field){
+      field.value = restoredStats.prices[i-1] ?? '';
+    }
+  }
+
+  window.bulkMarketMedian = restoredStats.median;
+  updateMarket();
+}
+
 window.updateSiteProfits();
 
 } catch(e) {
