@@ -4335,6 +4335,25 @@ window.updateSiteProfits();
 } catch(e) {
   console.warn('相場比較の復元に失敗しました', e);
 }
+  document.getElementById('marketBulkSite').addEventListener('change', function(){
+  const stats = (window.marketSiteStats || {})[this.value];
+  const savedPrices = stats && Array.isArray(stats.prices)
+    ? stats.prices
+    : [];
+
+  for(let i=1;i<=10;i++){
+    const field = document.getElementById('marketPrice'+i);
+    if(field){
+      field.value = savedPrices[i-1] ?? '';
+    }
+  }
+
+  window.bulkMarketMedian = stats ? stats.median : null;
+
+  delete input.dataset.lastBulkSignature;
+  input.value = '';
+  result.textContent = '販売サイトを切り替えました。';
+});
 document.getElementById('marketBulkAnalyze').onclick = function(){
 const selectedSite = document.getElementById('marketBulkSite').value;
 if (!selectedSite) {
