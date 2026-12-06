@@ -4538,7 +4538,10 @@ if (/のサムネイル\s+売り切れ/.test(text)) {
   })
 );
 
-const modelInput = prompt('調査する型番を入力してください', 'BD-2');
+const modelInput = prompt(
+  '調査する型番を入力してください',
+  window.getActiveResearchModel()
+);
 
 if (modelInput === null) return;
 
@@ -4567,7 +4570,10 @@ const filteredItems = items.filter(item => {
 text = filteredItems.map(item => item.price).join('\n');
 }
 if (!text.split(/\r?\n/).filter(line => line.trim()).every(line => /^(?:(?:売り切れ|売却済み|SOLD(?:\s+OUT)?|落札価格)\s*[:：]?\s*)?(?:[¥￥]\s*)?[\d,]+\s*円?$/i.test(line.trim())) && (/^落札[ \t]*\r?$/m.test(text) || /^[^\r\n]+\r?\n[ \t]*[\d,]+円[ \t]*$/m.test(text) || /^[^\r\n]+\r?\n[ \t]*[¥￥]\s*[\d,]+[ \t]*$/m.test(text))) {
-  const modelInput = prompt('抽出する型番を入力してください', 'BD-2');
+  const modelInput = prompt(
+  '抽出する型番を入力してください',
+  window.getActiveResearchModel()
+);
   if (modelInput === null) return;
 
   const model = modelInput.normalize('NFKC').trim().toUpperCase();
