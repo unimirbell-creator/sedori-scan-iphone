@@ -5619,6 +5619,18 @@ if(item.isDuplicate){
 
 })();
 </script>
+<div class="scroll-nav">
+  <button type="button"
+    aria-label="一番上へ移動"
+    onclick="window.scrollTo({top:0,behavior:'smooth'})">
+    ↑
+  </button>
 
+  <button type="button"
+    aria-label="一番下へ移動"
+    onclick="window.scrollTo({top:document.documentElement.scrollHeight,behavior:'smooth'})">
+    ↓
+  </button>
+</div>
 </body>
 </html>
