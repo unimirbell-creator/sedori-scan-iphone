@@ -212,18 +212,42 @@ ids.forEach(id=>data[id]=el(id).value);
 return data;
 }
 
+let formSavedSnapshot = null;
+let formDataReady = false;
+
 function saveData(){
 try{
-localStorage.setItem(storageKey,JSON.stringify(getData()));
+
+if(!formDataReady){
+el('saveStatus').textContent='読み込みに失敗したため保存を中止しました';
+return false;
+}
+
+const currentSnapshot = localStorage.getItem(storageKey);
+
+if(currentSnapshot !== formSavedSnapshot){
+el('saveStatus').textContent='別のタブで入力内容が更新されています。上書きを防止するため保存を中止しました。';
+return false;
+}
+
+const nextSnapshot = JSON.stringify(getData());
+localStorage.setItem(storageKey,nextSnapshot);
+formSavedSnapshot = nextSnapshot;
+
 el('saveStatus').textContent='入力内容を保存しました';
+return true;
 }catch(e){
 el('saveStatus').textContent='端末への保存に失敗しました';
+return false;
 }
 }
 
+
 function loadData(){
+formDataReady = false;
 try{
-const raw=localStorage.getItem(storageKey)
+const currentSnapshot = localStorage.getItem(storageKey);
+const raw=currentSnapshot
 ||localStorage.getItem('sedori_iphone_v12')
 ||localStorage.getItem('sedori_iphone_v11')
 ||'{}';
@@ -231,7 +255,11 @@ const data=JSON.parse(raw);
 ids.forEach(id=>{
 if(data[id]!==undefined)el(id).value=data[id];
 });
-}catch(e){}
+formSavedSnapshot = currentSnapshot;
+formDataReady = true;
+}catch(e){
+formDataReady = false;
+}
 }
 
 function saveSearch(){
@@ -437,7 +465,12 @@ saveData();
 
 function resetData(){
 if(!confirm('入力内容をリセットしますか？登録済みの商品と検索条件は残ります。'))return;
+if(!saveData()){
+alert('入力内容を安全に保存できないため、リセットを中止しました。');
+return;
+}
 clearForm();
+
 }
 
 function registerProduct(){
@@ -5341,7 +5374,13 @@ if(!confirm(
     : '現在の入力内容をリセットして、この商品のリサーチを開始しますか？'
 )) return;
 
+if(!saveData()){
+  alert('入力内容を安全に保存できないため、商品切り替えを中止しました。');
+  return;
+}
+
 if(!autoSaveActiveResearch()) return;
+
 
 clearForm();
 
