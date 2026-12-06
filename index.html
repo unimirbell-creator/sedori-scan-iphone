@@ -780,13 +780,18 @@ const newPrice = Number(el(id).value);
     ? stats.prices.indexOf(oldPrice)
     : -1;
 
-  if(window.bulkMarketMedian != null &&
-     stats && Array.isArray(stats.prices) &&
-     (!Number.isSafeInteger(newPrice) || newPrice <= 0)){
-    return;
-  }
+  
+if(window.bulkMarketMedian != null &&
+   stats && stats.source !== 'manual' &&
+   Array.isArray(stats.prices) &&
+   (!Number.isSafeInteger(newPrice) || newPrice <= 0)){
+  return;
+}
 
-  if(window.bulkMarketMedian != null && priceIndex >= 0){
+if(window.bulkMarketMedian != null &&
+   stats && stats.source !== 'manual' &&
+   priceIndex >= 0){
+
     if(Number.isSafeInteger(newPrice) && newPrice > 0){
       stats.prices[priceIndex] = newPrice;
 
@@ -842,13 +847,65 @@ const newPrice = Number(el(id).value);
       return;
     }
   }else{
-    if(window.bulkMarketMedian != null &&
-       stats && Array.isArray(stats.prices)){
+   
+if(window.bulkMarketMedian != null &&
+   stats && stats.source !== 'manual' &&
+   Array.isArray(stats.prices)){
+
       el(id).value = el(id).dataset.previousValue || '';
       return;
     }
 
-    window.bulkMarketMedian = null;
+   
+window.bulkMarketMedian = null;
+
+const suffix = {
+  mercari: 'Mercari',
+  yahoo: 'Yahoo',
+  flea: 'Flea'
+}[site];
+
+if(suffix){
+  const values = marketValues();
+
+  window.marketSiteStats =
+    window.marketSiteStats || {};
+
+  if(values.length){
+    
+window.marketSiteStats[site] = {
+  median: marketMedian(values),
+  count: values.length,
+  prices: [...values],
+  source: 'manual'
+};
+
+
+    el('compare'+suffix+'Median').textContent =
+      marketMedian(values).toLocaleString('ja-JP')+'円';
+
+    el('compare'+suffix+'Count').textContent =
+      values.length+'件';
+  }else{
+    delete window.marketSiteStats[site];
+
+    el('compare'+suffix+'Median').textContent =
+      '未調査';
+
+    el('compare'+suffix+'Count').textContent =
+      '－';
+  }
+
+  localStorage.setItem(
+    'sedori_market_site_stats',
+    JSON.stringify(window.marketSiteStats)
+  );
+
+  if(typeof window.updateSiteProfits === 'function'){
+    window.updateSiteProfits();
+  }
+}
+
   }
 }
 updateMarket();
@@ -4372,9 +4429,12 @@ for(let i=1;i<=10;i++){
   }
 }
 
-window.bulkMarketMedian = restoredStats
-  ? restoredStats.median
-  : null;
+
+window.bulkMarketMedian =
+  restoredStats && restoredStats.source !== 'manual'
+    ? restoredStats.median
+    : null;
+
 
 document.getElementById('marketPrice1').dispatchEvent(new Event('input',{bubbles:true}));
 
@@ -4490,7 +4550,12 @@ if(restoredStats && Array.isArray(restoredStats.prices)){
     }
   }
 
-  window.bulkMarketMedian = restoredStats.median;
+ 
+window.bulkMarketMedian =
+  restoredStats.source !== 'manual'
+    ? restoredStats.median
+    : null;
+
   document.getElementById('marketPrice1').dispatchEvent(new Event('input',{bubbles:true}));
 }
 
@@ -4511,7 +4576,12 @@ window.updateSiteProfits();
       field.value = savedPrices[i-1] ?? '';
     }
   }
-window.bulkMarketMedian = stats ? stats.median : null;
+
+window.bulkMarketMedian =
+  stats && stats.source !== 'manual'
+    ? stats.median
+    : null;
+
 document.getElementById('marketPrice1').dispatchEvent(new Event('input',{bubbles:true}));
 
   delete input.dataset.lastBulkSignature;
@@ -4670,7 +4740,12 @@ if(savedSignatures[selectedSite]===bulkSignature &&
 if(bulkFields.some(field=>field.value.trim()!=='')){
   if(!confirm('入力済みの成約価格を今回抽出した価格に置き換えますか？')){
     const previousStats = (window.marketSiteStats || {})[selectedSite];
-    window.bulkMarketMedian = previousStats ? previousStats.median : null;
+
+window.bulkMarketMedian =
+  previousStats && previousStats.source !== 'manual'
+    ? previousStats.median
+    : null;
+
     result.textContent = '価格の置き換えをキャンセルしました。';
     return;
   }
@@ -4684,11 +4759,14 @@ bulkFields.forEach(function(field,i){
 });
 window.bulkMarketMedian = median;
 window.marketSiteStats = window.marketSiteStats || {};
+
 window.marketSiteStats[selectedSite] = {
   median: median,
   count: prices.length,
-  prices: [...prices]
+  prices: [...prices],
+  source: 'bulk'
 };
+
 localStorage.setItem('sedori_market_site_stats', JSON.stringify(window.marketSiteStats));
  document.getElementById('marketPrice1').dispatchEvent(new Event('input',{bubbles:true})); 
 window.updateSiteProfits();
