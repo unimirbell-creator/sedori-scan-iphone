@@ -4806,19 +4806,40 @@ result.after(queuePanel);
     return [];
   }
 }
-  function saveMultiQueue(queue){
+ function saveMultiQueue(queue){
   try{
+    const currentSnapshot = localStorage.getItem(
+      queueStorageKey
+    );
+
+    if(currentSnapshot !== multiQueueSavedSnapshot){
+      alert(
+        '別のタブでデータが更新されています。上書きを防止するため保存を中止しました。'
+      );
+      return false;
+    }
+
+    const nextSnapshot = JSON.stringify(queue);
+
     localStorage.setItem(
       queueStorageKey,
-      JSON.stringify(queue)
+      nextSnapshot
     );
+
+    multiQueueSavedSnapshot = nextSnapshot;
+
     return true;
   }catch(error){
     alert('未調査商品の保存に失敗しました。');
     return false;
   }
 }
-  let multiQueue = loadMultiQueue();
+let multiQueue = loadMultiQueue();
+
+let multiQueueSavedSnapshot = localStorage.getItem(
+  queueStorageKey
+);
+
 let activeResearchIndex = null;
 
 function autoSaveActiveResearch(){
