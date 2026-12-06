@@ -4792,6 +4792,24 @@ result.after(queuePanel);
 }
   let multiQueue = loadMultiQueue();
 let activeResearchIndex = null;
+
+try {
+  const savedIndex = localStorage.getItem(
+    'sedori_active_research_index'
+  );
+
+  if(savedIndex !== null && savedIndex !== ''){
+    const index = Number(savedIndex);
+
+    if(Number.isInteger(index) &&
+       index >= 0 &&
+       index < multiQueue.length){
+      activeResearchIndex = index;
+    }
+  }
+}catch(e){
+  activeResearchIndex = null;
+}
 let multiQueueFilter = 'all';
   let multiQueueSort = 'default';
 function getQueueProfit(item){
@@ -5091,6 +5109,11 @@ researchButton.style.cssText =
 
 activeResearchIndex = index;
 
+localStorage.setItem(
+  'sedori_active_research_index',
+  String(activeResearchIndex)
+);
+
 el('keyword').value = researchName;
   el('cost').value = item.price;
   el('productUrl').value = item.url || '';
@@ -5265,6 +5288,11 @@ if(!saveMultiQueue(nextQueue)) return;
 
 multiQueue = nextQueue;
 activeResearchIndex = null;
+
+localStorage.removeItem(
+  'sedori_active_research_index'
+);
+
 document.getElementById('bulkResearchNav').style.display = 'none';
 renderMultiQueue();
 
