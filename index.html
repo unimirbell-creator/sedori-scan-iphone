@@ -4667,21 +4667,21 @@ if(savedSignatures[selectedSite]===bulkSignature &&
   result.textContent += '\n\n同じ価格一覧は取り込み済みです。';
   return;
 }
-const emptyFields = [];
-
-for(let i=1;i<=10;i++){
-  const field = document.getElementById('marketPrice'+i);
-  if(field && field.value.trim()==='' && !field.validity.badInput){
-    emptyFields.push(field);
+if(bulkFields.some(field=>field.value.trim()!=='')){
+  if(!confirm('入力済みの成約価格を今回抽出した価格に置き換えますか？')){
+    const previousStats = (window.marketSiteStats || {})[selectedSite];
+    window.bulkMarketMedian = previousStats ? previousStats.median : null;
+    result.textContent = '価格の置き換えをキャンセルしました。';
+    return;
   }
 }
 
-const appliedCount = Math.min(prices.length,emptyFields.length);
+const appliedCount = Math.min(prices.length,bulkFields.length);
 
-for(let i=0;i<appliedCount;i++){
-  emptyFields[i].value = String(prices[i]);
-  emptyFields[i].dispatchEvent(new Event('input',{bubbles:true}));
-}
+bulkFields.forEach(function(field,i){
+  field.value = i < appliedCount ? String(prices[i]) : '';
+  field.dataset.previousValue = field.value;
+});
 window.bulkMarketMedian = median;
 window.marketSiteStats = window.marketSiteStats || {};
 window.marketSiteStats[selectedSite] = {
