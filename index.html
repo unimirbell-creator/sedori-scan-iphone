@@ -775,31 +775,100 @@ makeText('strong',value)
 root.append(row);
 });
 }
-
+let marketSavedSnapshot = null;
+let marketDataReady = false;
+  let siteStatsSavedSnapshot = null;
+let siteStatsDataReady = false;
 function saveMarket(){
 try{
+if(!marketDataReady){
+el('marketStatus').textContent='相場データの読み込みに失敗したため保存を中止しました';
+return false;
+}
+
+const currentSnapshot =
+  localStorage.getItem(marketKey);
+
+if(currentSnapshot !== marketSavedSnapshot){
+el('marketStatus').textContent='別のタブで相場データが更新されています。上書きを防止するため保存を中止しました。';
+return false;
+}
+
 const data={};
 marketIds.forEach(id=>data[id]=el(id).value);
 data.keyword=el('keyword').value;
-localStorage.setItem(marketKey,JSON.stringify(data));
+
+const nextSnapshot = JSON.stringify(data);
+
+localStorage.setItem(marketKey,nextSnapshot);
+marketSavedSnapshot = nextSnapshot;
+
 el('marketStatus').textContent='相場入力を保存しました';
+return true;
+
 }catch(e){
 el('marketStatus').textContent='保存に失敗しました';
+return false;
 }
 }
+function saveSiteStats(){
+  try{
+    if(!siteStatsDataReady){
+      el('marketStatus').textContent =
+        'サイト別相場の読み込みに失敗したため保存を中止しました。';
+      return false;
+    }
 
+    const currentSnapshot =
+      localStorage.getItem('sedori_market_site_stats');
+
+    if(currentSnapshot !== siteStatsSavedSnapshot){
+      el('marketStatus').textContent =
+        '別のタブでサイト別相場が更新されています。上書きを防止するため保存を中止しました。';
+      return false;
+    }
+
+    const nextSnapshot =
+      JSON.stringify(window.marketSiteStats || {});
+
+    localStorage.setItem(
+      'sedori_market_site_stats',
+      nextSnapshot
+    );
+
+    siteStatsSavedSnapshot = nextSnapshot;
+    return true;
+
+  }catch(e){
+    el('marketStatus').textContent =
+      'サイト別相場の保存に失敗しました。';
+    return false;
+  }
+}
 function loadMarket(){
+marketDataReady = false;
 try{
-const data=JSON.parse(
-localStorage.getItem(marketKey)||'{}'
+const currentSnapshot =
+  localStorage.getItem(marketKey);
+
+const data = JSON.parse(
+  currentSnapshot || '{}'
 );
+
 if(data.keyword===el('keyword').value){
 marketIds.forEach(id=>{
 el(id).value=data[id]??'';
 });
 }
-}catch(e){}
+
+marketSavedSnapshot = currentSnapshot;
+marketDataReady = true;
+
+}catch(e){
+marketDataReady = false;
 }
+}
+
 
 function clearMarket(){
 window.bulkMarketMedian = null;marketIds.forEach(id=>el(id).value='');
@@ -846,10 +915,7 @@ if(window.bulkMarketMedian != null &&
       stats.count = sorted.length;
          window.bulkMarketMedian = stats.median;
 
-      localStorage.setItem(
-        'sedori_market_site_stats',
-        JSON.stringify(window.marketSiteStats)
-      );
+     if(!saveSiteStats()) return;
 
       const suffix = {
         mercari: 'Mercari',
@@ -941,10 +1007,7 @@ window.marketSiteStats[site] = {
       '－';
   }
 
-  localStorage.setItem(
-    'sedori_market_site_stats',
-    JSON.stringify(window.marketSiteStats)
-  );
+  if(!saveSiteStats()) return;
 
   if(typeof window.updateSiteProfits === 'function'){
     window.updateSiteProfits();
@@ -4506,18 +4569,21 @@ document.getElementById('marketPrice1').dispatchEvent(new Event('input',{bubbles
       stats ? stats.count+'件' : '－';
   });
 
-  localStorage.setItem(
-    'sedori_market_site_stats',
-    JSON.stringify(window.marketSiteStats)
-  );
+  if(!saveSiteStats()) return false;
   window.updateSiteProfits();
 };
 
 document.getElementById('marketCompareReset').onclick = function(){
   if(!confirm('3サイトの相場比較をリセットしますか？')) return;
 
-  localStorage.removeItem('sedori_market_site_stats');
-  window.marketSiteStats = {};
+  const previousSiteStats = window.marketSiteStats;
+window.marketSiteStats = {};
+
+if(!saveSiteStats()){
+  window.marketSiteStats = previousSiteStats;
+  alert('サイト別相場を安全に保存できないため、リセットを中止しました。');
+  return;
+}
 delete document.getElementById('marketBulkText').dataset.lastBulkSignature;
   ['Mercari','Yahoo','Flea'].forEach(function(site){
     document.getElementById('compare'+site+'Median').textContent = '未調査';
@@ -4552,9 +4618,16 @@ result.textContent = '入力内容が変更されました。再抽出してく�
 
 });
 try {
-  window.marketSiteStats = JSON.parse(
-    localStorage.getItem('sedori_market_site_stats') || '{}'
-  ) || {};
+const currentSiteStatsSnapshot =
+  localStorage.getItem('sedori_market_site_stats');
+
+window.marketSiteStats = JSON.parse(
+  currentSiteStatsSnapshot || '{}'
+) || {};
+
+siteStatsSavedSnapshot = currentSiteStatsSnapshot;
+siteStatsDataReady = true;
+  
 
   const restoreSiteMap = {
     mercari: 'Mercari',
@@ -4607,6 +4680,7 @@ window.bulkMarketMedian =
 window.updateSiteProfits();
 
 } catch(e) {
+  siteStatsDataReady = false;
   console.warn('相場比較の復元に失敗しました', e);
 }
   document.getElementById('marketBulkSite').addEventListener('change', function(){
@@ -4812,7 +4886,7 @@ window.marketSiteStats[selectedSite] = {
   source: 'bulk'
 };
 
-localStorage.setItem('sedori_market_site_stats', JSON.stringify(window.marketSiteStats));
+if(!saveSiteStats()) return;
  document.getElementById('marketPrice1').dispatchEvent(new Event('input',{bubbles:true})); 
 window.updateSiteProfits();
 
