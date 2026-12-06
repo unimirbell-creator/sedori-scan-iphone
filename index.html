@@ -4894,8 +4894,13 @@ deleteAllButton.addEventListener('click', function(){
 
   if(!saveMultiQueue([])) return;
 
-  multiQueue = [];
+    multiQueue = [];
   activeResearchIndex = null;
+
+  localStorage.removeItem(
+    'sedori_active_research_index'
+  );
+
   multiQueueFilter = 'all';
   multiQueueSort = 'default';
 
@@ -5327,7 +5332,14 @@ deleteButton.addEventListener('click', function(){
 
   if(!saveMultiQueue(nextQueue)) return;
 
-  multiQueue = nextQueue;
+    multiQueue = nextQueue;
+
+  activeResearchIndex = null;
+
+  localStorage.removeItem(
+    'sedori_active_research_index'
+  );
+
   renderMultiQueue();
 
   alert('商品を削除しました。');
