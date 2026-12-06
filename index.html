@@ -247,11 +247,14 @@ if(value!==null)el('minSearch').value=value;
 }catch(e){}
 }
 
+let productsSavedSnapshot = null;
+
 function loadProducts(){
 try{
 const raw=localStorage.getItem(listKey);
 products=raw?JSON.parse(raw):[];
 if(!Array.isArray(products))throw new Error();
+productsSavedSnapshot = raw;
 }catch(e){
 products=[];
 listReady=false;
@@ -265,7 +268,16 @@ alert('保存データを読み込めないため登録できません');
 return false;
 }
 try{
-localStorage.setItem(listKey,JSON.stringify(next));
+const currentSnapshot = localStorage.getItem(listKey);
+
+if(currentSnapshot !== productsSavedSnapshot){
+alert('別のタブで登録商品が更新されています。上書きを防止するため保存を中止しました。');
+return false;
+}
+
+const nextSnapshot = JSON.stringify(next);
+localStorage.setItem(listKey,nextSnapshot);
+productsSavedSnapshot = nextSnapshot;
 products=next;
 return true;
 }catch(e){
