@@ -4821,6 +4821,49 @@ result.after(queuePanel);
   let multiQueue = loadMultiQueue();
 let activeResearchIndex = null;
 
+function autoSaveActiveResearch(){
+  if(activeResearchIndex === null) return true;
+
+  const index = activeResearchIndex;
+  const item = multiQueue[index];
+
+  if(!item) return false;
+
+  const expectedName = [
+    item.brand,
+    item.model || item.name
+  ].filter(Boolean).join(' ');
+
+  if(
+    el('keyword').value.trim() !== expectedName ||
+    Number(el('cost').value) !== Number(item.price)
+  ){
+    alert('商品情報が一致しないため、自動保存を中止しました。');
+    return false;
+  }
+
+  const nextQueue = multiQueue.map(function(product, i){
+    if(i !== index) return product;
+
+    return {
+      ...product,
+      research: {
+        ...product.research,
+        data: getData(),
+        marketSiteStats: JSON.parse(
+          JSON.stringify(window.marketSiteStats || {})
+        ),
+        savedAt: new Date().toISOString()
+      }
+    };
+  });
+
+  if(!saveMultiQueue(nextQueue)) return false;
+
+  multiQueue = nextQueue;
+  return true;
+}
+
 try {
   const savedIndex = localStorage.getItem(
     'sedori_active_research_index'
@@ -5181,11 +5224,19 @@ researchButton.style.cssText =
     item.model || item.name
   ].filter(Boolean).join(' ');
 
-  if(!confirm(
-    '現在の入力内容をリセットして、この商品のリサーチを開始しますか？'
-  )) return;
+if(!confirm(
+  activeResearchIndex !== null
+    ? '現在のリサーチ内容を自動保存して、この商品のリサーチを開始しますか？'
+    : '現在の入力内容をリセットして、この商品のリサーチを開始しますか？'
+)) return;
 
-  clearForm();
+if(!autoSaveActiveResearch()) return;
+
+clearForm();
+
+if(typeof window.restoreSiteStats === 'function'){
+  window.restoreSiteStats({});
+}
 
 activeResearchIndex = index;
 
