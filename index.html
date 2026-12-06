@@ -5279,14 +5279,21 @@ document.getElementById('bulkSaveNextBtn').onclick = function(){
 
   if(activeResearchIndex !== null) return;
 
-  const nextIndex = index + 1;
+    let nextIndex = multiQueue.findIndex(function(product,i){
+    return i > index && product.status !== '調査済み';
+  });
 
-  if(nextIndex >= multiQueue.length){
-    document.getElementById('bulkResearchNav').style.display = 'none';
-    alert('最後の商品の調査結果を保存しました。');
-    return;
+  if(nextIndex === -1){
+    nextIndex = multiQueue.findIndex(function(product){
+      return product.status !== '調査済み';
+    });
   }
 
+  if(nextIndex === -1){
+    document.getElementById('bulkResearchNav').style.display = 'none';
+    alert('すべての商品のリサーチが完了しました。');
+    return;
+  }
   const nextButton = document.querySelector(
     'button[data-bulk-index="' + nextIndex + '"]'
   );
