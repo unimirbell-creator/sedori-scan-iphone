@@ -5244,15 +5244,23 @@ function moveBulkResearch(targetIndex){
   if(activeResearchIndex !== index) return;
   if(targetIndex < 0 || targetIndex >= multiQueue.length) return;
 
-  const targetButton = document.querySelector(
+    let targetButton = document.querySelector(
     'button[data-bulk-index="' + targetIndex + '"]'
   );
 
   if(!targetButton){
-    alert('対象商品が表示されていません。商品一覧の絞り込みを確認してください。');
-    return;
+    multiQueueFilter = 'all';
+    renderMultiQueue();
+
+    targetButton = document.querySelector(
+      'button[data-bulk-index="' + targetIndex + '"]'
+    );
   }
 
+  if(!targetButton){
+    alert('対象商品を表示できませんでした。');
+    return;
+  }
   targetButton.click();
 }
 
