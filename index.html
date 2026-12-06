@@ -4833,8 +4833,18 @@ try {
 }catch(e){
   activeResearchIndex = null;
 }
+window.getActiveResearchModel = function(){
+  if(activeResearchIndex === null) return '';
+
+  const item = multiQueue[activeResearchIndex];
+
+  if(!item) return '';
+
+  return String(item.model || '').trim();
+};
+
 let multiQueueFilter = 'all';
-  let multiQueueSort = 'default';
+let multiQueueSort = 'default';
 function getQueueProfit(item){
   
 
