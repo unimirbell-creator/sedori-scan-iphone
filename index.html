@@ -4892,7 +4892,44 @@ function getQueueProfit(item){
   '一括リサーチ商品一覧（全' + multiQueue.length + '件）';
 
   queuePanel.appendChild(heading);
-    const deleteAllButton = document.createElement('button');
+
+const totalCount = multiQueue.length;
+
+const researchedCount = multiQueue.filter(function(item){
+  return item.status === '調査済み';
+}).length;
+
+const unresearchedCount = totalCount - researchedCount;
+
+const queueProgressPercent = totalCount
+  ? Math.round(researchedCount / totalCount * 100)
+  : 0;
+
+const queueProgressBox = document.createElement('div');
+
+queueProgressBox.style.cssText =
+  'padding:12px;margin-bottom:12px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;';
+
+queueProgressBox.innerHTML = `
+  <div style="display:flex;justify-content:space-between;font-weight:bold;margin-bottom:8px;">
+    <span>リサーチ進捗</span>
+    <span style="color:#15803d;">${queueProgressPercent}%</span>
+  </div>
+
+  <progress value="${queueProgressPercent}" max="100"
+    style="width:100%;height:14px;accent-color:#16a34a;">
+  </progress>
+
+  <div style="display:flex;justify-content:space-between;text-align:center;margin-top:10px;font-size:13px;">
+    <div>全商品<br><strong>${totalCount}件</strong></div>
+    <div>調査済み<br><strong style="color:#15803d;">${researchedCount}件</strong></div>
+    <div>未調査<br><strong>${unresearchedCount}件</strong></div>
+  </div>
+`;
+
+queuePanel.appendChild(queueProgressBox);
+
+const deleteAllButton = document.createElement('button');
 deleteAllButton.type = 'button';
 deleteAllButton.textContent = '一括リサーチ商品を全件削除する';
 deleteAllButton.style.cssText =
