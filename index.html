@@ -5294,16 +5294,25 @@ document.getElementById('bulkSaveNextBtn').onclick = function(){
     alert('すべての商品のリサーチが完了しました。');
     return;
   }
-  const nextButton = document.querySelector(
+  let nextButton = document.querySelector(
+  'button[data-bulk-index="' + nextIndex + '"]'
+);
+
+if(!nextButton){
+  multiQueueFilter = 'all';
+  renderMultiQueue();
+
+  nextButton = document.querySelector(
     'button[data-bulk-index="' + nextIndex + '"]'
   );
+}
 
-  if(!nextButton){
-    alert('保存しました。次の商品を表示するには絞り込みを確認してください。');
-    return;
-  }
+if(!nextButton){
+  alert('保存しましたが、次の商品を表示できませんでした。');
+  return;
+}
 
-  nextButton.click();
+nextButton.click();
 };
   
 el('keyword').scrollIntoView({
