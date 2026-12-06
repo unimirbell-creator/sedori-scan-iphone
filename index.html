@@ -4723,13 +4723,12 @@ result.textContent += '\n\n【相場入力欄への自動反映】';
 result.textContent += '\n反映件数：'+appliedCount+'件';
 result.textContent += '\n未反映件数：'+remainingCount+'件';
 
-if(appliedCount===0){
-  result.textContent += '\n空き欄がありません。';
-}else if(remainingCount>0){
-  result.textContent += '\n空き欄の上限に達しました。';
+if(remainingCount>0){
+  result.textContent += '\n入力欄には最大10件まで反映します。';
+  result.textContent += '\n相場比較表には抽出した全件を使用します。';
 }
 
-result.textContent += '\n入力済みの価格は上書きしていません。';
+result.textContent += '\n今回抽出した価格で入力欄を更新しました。';
 };
 
 })();
