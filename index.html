@@ -72,7 +72,7 @@ button{width:100%;padding:15px;border:0;border-radius:9px;color:white;font-size:
 <body>
 <header>
 <h1>せどりスキャンPRO</h1>
-<p>iPhone版 v2.8.1</p>
+<p>iPhone版 v2.9.0</p>
 </header>
 <main>
 
@@ -183,7 +183,7 @@ button{width:100%;padding:15px;border:0;border-radius:9px;color:white;font-size:
 <p class="note">登録商品は現在のブラウザ内に保存されます。</p>
 </section>
 
-<p class="note" style="text-align:center">せどりスキャンPRO iPhone v2.8.1</p>
+<p class="note" style="text-align:center">せどりスキャンPRO iPhone v2.9.0</p>
 </main>
 
 <script>
@@ -3993,11 +3993,11 @@ el('bulkWarning').textContent +=
 };
 
 document.querySelector('header p')
-.textContent = 'iPhone版 v2.8.1';
+.textContent = 'iPhone版 v2.9.0';
 
 document.querySelector('main > p.note')
 .textContent =
-'せどりスキャンPRO iPhone v2.8.1';
+'せどりスキャンPRO iPhone v2.9.0';
 
 })();
 </script>
@@ -4331,6 +4331,7 @@ style="width:100%;margin-top:8px;background:#2563eb;color:white;padding:12px;bor
 価格を一括抽出
 </button>
 
+<button type="button" id="marketBulkPasteAnalyze" style="width:100%;margin-top:8px;background:#15803d;color:white;padding:12px;border:0;border-radius:8px">貼り付け＋自動抽出</button>
 <div id="marketBulkResult"
 style="margin-top:12px;padding:12px;background:#f1f5f9;border-radius:8px;white-space:pre-line;line-height:1.8">
 まだ価格を抽出していません。
@@ -4623,6 +4624,27 @@ alert('入力欄を長押しして貼り付けてください。');
 
 }
 
+};
+
+document.getElementById('marketBulkPasteAnalyze').onclick = async function(){
+ const button = this;
+ const siteField = document.getElementById('marketBulkSite');
+ if(!siteField.value){ alert('取り込み元の販売サイトを選択してください。'); return; }
+ const originalText = input.value;
+ const context = () => JSON.stringify([siteField.value, el('keyword').value, el('cost').value, localStorage.getItem('sedori_active_research_index')]);
+ const originalContext = context();
+ button.disabled = true;
+ try{
+  let copied;
+  try{ copied = await navigator.clipboard.readText(); }
+  catch(e){ alert('入力欄を長押しして貼り付け、価格を一括抽出してください。'); return; }
+  if(context() !== originalContext || input.value !== originalText){ alert('調査対象または入力内容が変更されたため、取り込みを中止しました。'); return; }
+  if(!copied.trim()){ alert('クリップボードにテキストがありません。'); return; }
+  if(originalText.trim() && originalText !== copied && !confirm('入力欄の文章をクリップボードの内容に置き換えますか？')) return;
+  input.value = copied;
+  result.textContent = '貼り付け完了。価格を抽出してください。';
+  document.getElementById('marketBulkAnalyze').click();
+ }finally{ button.disabled = false; }
 };
 
 input.addEventListener('input',function(){
