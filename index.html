@@ -72,7 +72,7 @@ button{width:100%;padding:15px;border:0;border-radius:9px;color:white;font-size:
 <body>
 <header>
 <h1>せどりスキャンPRO</h1>
-<p>iPhone版 v2.9.0</p>
+<p>iPhone版 v2.9.1</p>
 </header>
 <main>
 
@@ -183,7 +183,7 @@ button{width:100%;padding:15px;border:0;border-radius:9px;color:white;font-size:
 <p class="note">登録商品は現在のブラウザ内に保存されます。</p>
 </section>
 
-<p class="note" style="text-align:center">せどりスキャンPRO iPhone v2.9.0</p>
+<p class="note" style="text-align:center">せどりスキャンPRO iPhone v2.9.1</p>
 </main>
 
 <script>
@@ -3993,11 +3993,11 @@ el('bulkWarning').textContent +=
 };
 
 document.querySelector('header p')
-.textContent = 'iPhone版 v2.9.0';
+.textContent = 'iPhone版 v2.9.1';
 
 document.querySelector('main > p.note')
 .textContent =
-'せどりスキャンPRO iPhone v2.9.0';
+'せどりスキャンPRO iPhone v2.9.1';
 
 })();
 </script>
@@ -4629,7 +4629,10 @@ alert('入力欄を長押しして貼り付けてください。');
 document.getElementById('marketBulkPasteAnalyze').onclick = async function(){
  const button = this;
  const siteField = document.getElementById('marketBulkSite');
- if(!siteField.value){ alert('取り込み元の販売サイトを選択してください。'); return; }
+ if(!siteField.value){
+  result.textContent = '取り込み元の販売サイトを選択してください。';
+  return;
+ }
  const originalText = input.value;
  const context = () => JSON.stringify([siteField.value, el('keyword').value, el('cost').value, localStorage.getItem('sedori_active_research_index')]);
  const originalContext = context();
