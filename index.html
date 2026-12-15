@@ -72,7 +72,7 @@ button{width:100%;padding:15px;border:0;border-radius:9px;color:white;font-size:
 <body>
 <header>
 <h1>せどりスキャンPRO</h1>
-<p>iPhone版 v2.8.0</p>
+<p>iPhone版 v2.8.1</p>
 </header>
 <main>
 
@@ -183,7 +183,7 @@ button{width:100%;padding:15px;border:0;border-radius:9px;color:white;font-size:
 <p class="note">登録商品は現在のブラウザ内に保存されます。</p>
 </section>
 
-<p class="note" style="text-align:center">せどりスキャンPRO iPhone v2.8.0</p>
+<p class="note" style="text-align:center">せどりスキャンPRO iPhone v2.8.1</p>
 </main>
 
 <script>
@@ -3993,11 +3993,11 @@ el('bulkWarning').textContent +=
 };
 
 document.querySelector('header p')
-.textContent = 'iPhone版 v2.8.0';
+.textContent = 'iPhone版 v2.8.1';
 
 document.querySelector('main > p.note')
 .textContent =
-'せどりスキャンPRO iPhone v2.8.0';
+'せどりスキャンPRO iPhone v2.8.1';
 
 })();
 </script>
@@ -5459,8 +5459,8 @@ researchButton.style.cssText =
 
 if(!confirm(
   activeResearchIndex !== null
-    ? '現在のリサーチ内容を自動保存して、この商品のリサーチを開始しますか？［診断486］'
-    : '現在の入力内容をリセットして、この商品のリサーチを開始しますか？［診断486］'
+    ? '現在のリサーチ内容を自動保存して、この商品のリサーチを開始しますか？'
+    : '現在の入力内容をリセットして、この商品のリサーチを開始しますか？'
 )) return;
 
 stage = '入力内容の保存';
@@ -5608,9 +5608,9 @@ el('keyword').scrollIntoView({
     block: 'center'
   });
 
-  alert('診断486：復元完了 / ' + el('keyword').value);
+
   } catch(error){
-    alert('診断486：' + stage + ' / ' + (error.message || String(error)));
+    alert('リサーチ開始時にエラーが発生しました：' + stage + ' / ' + (error.message || String(error)));
   }
 
 });
@@ -5993,6 +5993,6 @@ if(item.isDuplicate){
     ↓
   </button>
 </div>
-<script>document.querySelector('header p').textContent = 'iPhone版 v2.8.0 診断486';</script>
+
 </body>
 </html>
