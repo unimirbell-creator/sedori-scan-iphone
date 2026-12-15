@@ -1,0 +1,6003 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>せどりスキャンPRO</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f1f5f9;color:#172033;font-family:-apple-system,BlinkMacSystemFont,sans-serif}
+header{background:#14243b;color:white;padding:24px 16px;text-align:center}
+h1{font-size:23px;margin:0}
+header p{font-size:13px;color:#cbd5e1}
+main{max-width:600px;margin:auto;padding:15px}
+section{background:white;padding:18px;border-radius:14px;margin-bottom:15px;box-shadow:0 2px 8px #0000000d}
+h2{font-size:18px;margin-top:0}
+label{display:block;font-size:14px;font-weight:bold;margin-top:12px}
+input,select{width:100%;padding:13px;margin-top:6px;border:1px solid #cbd5e1;border-radius:8px;font-size:16px;background:white}
+button{width:100%;padding:15px;border:0;border-radius:9px;color:white;font-size:16px;font-weight:bold;margin-top:10px;cursor:pointer}
+.offmall{background:#16803c}
+.discount{background:#047857}
+.mercari{background:#ef4444}
+.auction{background:#c58b00}
+.paypay{background:#2563eb}
+.calc{background:#14243b}
+.reset{background:#64748b}
+.register{background:#16803c}
+.delete{background:#dc2626}
+#result{text-align:center;font-size:24px;font-weight:bold;padding:15px;white-space:pre-line}
+.note{font-size:12px;color:#64748b;line-height:1.6}
+.detail{background:#f1f5f9;border-radius:10px;padding:14px;margin-top:10px}
+.detail div{display:flex;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid #dbe2ea;font-size:14px}
+.detail div:last-child{border-bottom:0}
+.limit{color:#16803c;font-size:20px;font-weight:bold}
+.item{border:1px solid #cbd5e1;border-radius:12px;padding:14px;margin-top:12px;overflow-wrap:anywhere}
+.item h3{font-size:17px;margin:0 0 10px}
+.item p{font-size:14px;margin:5px 0}
+.profit{font-size:25px;font-weight:bold;margin:10px 0}
+.actions{display:flex;gap:6px;flex-wrap:wrap}
+.actions button{flex:1;min-width:75px;font-size:12px;padding:10px}
+.summary{background:#e8eef5;border-radius:10px;padding:14px;line-height:1.9;font-size:14px}
+.positive{color:#16803c}
+.negative{color:#dc2626}
+.searchbox{background:#ecfdf5;border:1px solid #bbf7d0;border-radius:10px;padding:14px;margin-top:12px}
+.conditions{font-size:13px;color:#166534;line-height:1.8}
+  .scroll-nav{
+  position:fixed;
+  right:12px;
+  bottom:calc(20px + env(safe-area-inset-bottom));
+  z-index:9999;
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+}
+
+.scroll-nav button{
+  width:44px;
+  height:44px;
+  padding:0;
+  border:none;
+  border-radius:50%;
+  background:#2563eb;
+  color:white;
+  font-size:24px;
+  font-weight:bold;
+  box-shadow:0 2px 8px #00000033;
+  cursor:pointer;
+}
+</style>
+</head>
+<body>
+<header>
+<h1>せどりスキャンPRO</h1>
+<p>iPhone版 v2.8.0</p>
+</header>
+<main>
+
+<section>
+<h2>オフモール仕入れ</h2>
+<button class="offmall" onclick="openOffmall()">オフモールを開く</button>
+
+<div class="searchbox">
+<strong>値下げ商品リサーチ</strong>
+<p class="conditions">
+✓ 全ジャンル<br>
+✓ 値下げ商品のみ<br>
+✓ 販売中の商品のみ<br>
+✓ プライスダウン順
+</p>
+<label>最低仕入れ価格（円）</label>
+<input id="minSearch" type="number" min="0" inputmode="numeric" value="10000">
+<button class="discount" onclick="openDiscount()">値下げ商品を探す</button>
+<p class="note">検索条件は自動保存されます。</p>
+</div>
+
+<label>仕入れ候補の商品URL</label>
+<input id="productUrl" type="url" placeholder="商品URLを貼り付け">
+<button class="offmall" onclick="openProduct()">保存した商品を開く</button>
+<p class="note">現在は商品情報を手動で入力します。自動取得は今後追加予定です。</p>
+</section>
+
+<section>
+<h2>商品リサーチ</h2>
+  <div id="bulkResearchNav" style="display:none;background:#f1f5f9;padding:12px;border-radius:10px;margin-bottom:12px;">
+  <div id="bulkResearchPosition" style="font-weight:bold;margin-bottom:8px;"></div>
+  <div id="bulkResearchProgress" style="font-size:13px;margin-bottom:6px;"></div>
+  <progress id="bulkResearchProgressBar" value="0" max="100" style="width:100%;height:16px;"></progress>
+  <div style="display:flex;gap:8px;margin-top:10px;">
+    <button type="button" id="bulkPrevBtn" style="flex:1;background:#64748b;">前の商品へ</button>
+    <button type="button" id="bulkNextBtn" style="flex:1;background:#2563eb;">次の商品へ</button>
+  </div>
+    <button type="button" id="bulkSaveNextBtn" style="width:100%;margin-top:8px;background:#397c40;">調査結果を保存して次へ</button>
+</div>
+<label>商品名・型番</label>
+<input id="keyword" placeholder="例：Canon A4000 IS">
+<button class="mercari" onclick="search('mercari')">メルカリ 売り切れ検索</button>
+<button class="auction" onclick="search('auction')">ヤフオク 落札相場検索</button>
+<button class="paypay" onclick="search('paypay')">Yahoo!フリマ 売り切れ検索</button>
+<p class="note">販売中の商品が表示される場合は、検索先で売り切れを選択してください。</p>
+</section>
+
+<section id="calculator">
+<h2>利益計算</h2>
+
+<label>仕入れ価格（円）</label>
+<input id="cost" type="number" min="0" inputmode="numeric" placeholder="10000">
+
+<label>仕入れ送料（円）</label>
+<input id="buyship" type="number" min="0" inputmode="numeric" value="0">
+
+<label>予想販売価格（円）</label>
+<input id="price" type="number" min="0" inputmode="numeric" placeholder="15000">
+
+<label>販売手数料（%）</label>
+<select id="fee">
+<option value="10">メルカリ・ヤフオク 10%</option>
+<option value="5">Yahoo!フリマ 5%</option>
+</select>
+
+<label>発送送料（円）</label>
+<input id="shipping" type="number" min="0" inputmode="numeric" value="750">
+
+<label>目標利益（円）</label>
+<input id="target" type="number" min="0" inputmode="numeric" value="2000">
+
+<button class="calc" onclick="calculate()">利益を計算する</button>
+
+<div id="result">---</div>
+
+<div class="detail" id="details" hidden>
+<div><span>予想利益率</span><strong id="margin">---</strong></div>
+<div><span>販売手数料</span><strong id="feeAmount">---</strong></div>
+<div><span>仕入れ総額</span><strong id="totalCost">---</strong></div>
+<div><span>仕入れ上限価格</span><strong class="limit" id="maxCost">---</strong></div>
+</div>
+
+<button id="registerButton" class="register" onclick="registerProduct()">＋ 仕入れ候補を登録する</button>
+<button class="reset" onclick="resetData()">入力内容をリセット</button>
+<p class="note" id="saveStatus"></p>
+</section>
+
+<section id="listSection">
+<h2>仕入れ候補一覧</h2>
+<div class="summary" id="summary">登録商品：0件</div>
+
+<label>並べ替え</label>
+<select id="sort" onchange="renderList()">
+<option value="profit">予想利益が高い順</option>
+<option value="margin">利益率が高い順</option>
+<option value="new">登録が新しい順</option>
+<option value="cost">仕入れ総額が安い順</option>
+</select>
+
+<label>表示条件</label>
+<select id="filter" onchange="renderList()">
+<option value="all">すべての商品</option>
+<option value="2000">利益2,000円以上</option>
+<option value="target">目標利益達成商品</option>
+</select>
+
+<div id="productList"></div>
+<p class="note">登録商品は現在のブラウザ内に保存されます。</p>
+</section>
+
+<p class="note" style="text-align:center">せどりスキャンPRO iPhone v2.8.0</p>
+</main>
+
+<script>
+const el=id=>document.getElementById(id);
+
+const ids=[
+'productUrl','keyword','cost','buyship',
+'price','fee','shipping','target'
+];
+
+const storageKey='sedori_iphone_v13';
+const listKey='sedori_iphone_products_v13';
+const searchKey='sedori_iphone_search_v14';
+
+let products=[];
+let editingId=null;
+let listReady=true;
+
+function yen(n){
+return n.toLocaleString('ja-JP')+'円';
+}
+
+function getData(){
+const data={};
+ids.forEach(id=>data[id]=el(id).value);
+return data;
+}
+
+let formSavedSnapshot = null;
+let formDataReady = false;
+
+function saveData(){
+try{
+
+if(!formDataReady){
+el('saveStatus').textContent='読み込みに失敗したため保存を中止しました';
+return false;
+}
+
+const currentSnapshot = localStorage.getItem(storageKey);
+
+if(currentSnapshot !== formSavedSnapshot){
+el('saveStatus').textContent='別のタブで入力内容が更新されています。上書きを防止するため保存を中止しました。';
+return false;
+}
+
+const nextSnapshot = JSON.stringify(getData());
+localStorage.setItem(storageKey,nextSnapshot);
+formSavedSnapshot = nextSnapshot;
+
+el('saveStatus').textContent='入力内容を保存しました';
+return true;
+}catch(e){
+el('saveStatus').textContent='端末への保存に失敗しました';
+return false;
+}
+}
+
+
+function loadData(){
+formDataReady = false;
+try{
+const currentSnapshot = localStorage.getItem(storageKey);
+const raw=currentSnapshot
+||localStorage.getItem('sedori_iphone_v12')
+||localStorage.getItem('sedori_iphone_v11')
+||'{}';
+const data=JSON.parse(raw);
+ids.forEach(id=>{
+if(data[id]!==undefined)el(id).value=data[id];
+});
+formSavedSnapshot = currentSnapshot;
+formDataReady = true;
+}catch(e){
+formDataReady = false;
+}
+}
+
+function saveSearch(){
+try{
+localStorage.setItem(searchKey,el('minSearch').value);
+}catch(e){}
+}
+
+function loadSearch(){
+try{
+const value=localStorage.getItem(searchKey);
+if(value!==null)el('minSearch').value=value;
+}catch(e){}
+}
+
+let productsSavedSnapshot = null;
+
+function loadProducts(){
+try{
+const raw=localStorage.getItem(listKey);
+products=raw?JSON.parse(raw):[];
+if(!Array.isArray(products))throw new Error();
+productsSavedSnapshot = raw;
+}catch(e){
+products=[];
+listReady=false;
+alert('登録商品の読み込みに失敗しました。上書きを防ぐため登録を停止します。');
+}
+}
+
+function saveProducts(next){
+if(!listReady){
+alert('保存データを読み込めないため登録できません');
+return false;
+}
+try{
+const currentSnapshot = localStorage.getItem(listKey);
+
+if(currentSnapshot !== productsSavedSnapshot){
+alert('別のタブで登録商品が更新されています。上書きを防止するため保存を中止しました。');
+return false;
+}
+
+const nextSnapshot = JSON.stringify(next);
+localStorage.setItem(listKey,nextSnapshot);
+productsSavedSnapshot = nextSnapshot;
+products=next;
+return true;
+}catch(e){
+alert('商品の保存に失敗しました');
+return false;
+}
+}
+
+function openOffmall(){
+saveData();
+window.open('https://netmall.hardoff.co.jp/','_blank','noopener');
+}
+
+function openDiscount(){
+const raw=el('minSearch').value.trim();
+const min=Number(raw);
+
+if(raw===''||!Number.isSafeInteger(min)||min<0){
+alert('最低仕入れ価格を正しく入力してください');
+return;
+}
+
+saveSearch();
+saveData();
+
+const url='https://netmall.hardoff.co.jp/search/?s=8&pricedown=1&exso=1&min='+encodeURIComponent(min);
+
+window.open(url,'_blank','noopener');
+}
+
+function openUrl(url){
+try{
+const parsed=new URL(url);
+if(!['http:','https:'].includes(parsed.protocol))throw new Error();
+window.open(parsed.href,'_blank','noopener');
+}catch(e){
+alert('正しい商品URLを入力してください');
+}
+}
+
+function openProduct(){
+const url=el('productUrl').value.trim();
+if(!url){
+alert('商品URLを入力してください');
+return;
+}
+saveData();
+openUrl(url);
+}
+
+function normalizeUrl(value){
+try{
+const url=new URL(value.trim());
+url.hash='';
+if(url.hostname==='netmall.hardoff.co.jp'){
+url.search='';
+}
+return url.href.replace(/\/$/,'');
+}catch(e){
+return '';
+}
+}
+
+function search(site){
+const q=el('keyword').value.trim();
+if(!q){
+alert('商品名・型番を入力してください');
+return;
+}
+
+saveData();
+
+const k=encodeURIComponent(q);
+
+const urls={
+mercari:'https://jp.mercari.com/search?keyword='+k+'&status=sold_out%7Ctrading',
+auction:'https://auctions.yahoo.co.jp/closedsearch/closedsearch?p='+k,
+paypay:'https://paypayfleamarket.yahoo.co.jp/search/'+k+'?open=0&sold=1'
+};
+
+window.open(urls[site],'_blank','noopener');
+}
+
+function getCalculation(data){
+const fields=['cost','buyship','price','fee','shipping','target'];
+
+if(fields.some(id=>{
+const v=String(data[id]??'');
+return v.trim()===''||
+!Number.isSafeInteger(Number(v))||
+Number(v)<0;
+}))return null;
+
+const cost=Number(data.cost);
+const buyship=Number(data.buyship);
+const price=Number(data.price);
+const fee=Number(data.fee);
+const shipping=Number(data.shipping);
+const target=Number(data.target);
+
+if(price<=0||fee>100)return null;
+
+const feeAmount=Math.ceil(price*fee/100);
+const totalCost=cost+buyship;
+const profit=price-feeAmount-totalCost-shipping;
+const margin=profit/price*100;
+const maxCost=price-feeAmount-buyship-shipping-target;
+
+return {cost,buyship,price,fee,shipping,target,feeAmount,totalCost,profit,margin,maxCost};
+}
+
+function calculate(silent=false){
+const c=getCalculation(getData());
+
+if(!c){
+el('result').textContent='---';
+el('result').style.color='';
+el('details').hidden=true;
+if(!silent)alert('価格と送料を正しく入力してください');
+return null;
+}
+
+el('result').style.color=c.profit>=c.target?'#16803c':'#dc2626';
+
+el('result').textContent='予想利益 '+yen(c.profit)+'\n'+
+(c.profit>=c.target?'利益条件クリア':'利益条件未達');
+
+el('margin').textContent=c.margin.toFixed(1)+'%';
+el('feeAmount').textContent=yen(c.feeAmount);
+el('totalCost').textContent=yen(c.totalCost);
+el('maxCost').textContent=c.maxCost<0?'仕入れ不可':yen(c.maxCost);
+el('details').hidden=false;
+
+saveData();
+return c;
+}
+
+function clearForm(){
+el('productUrl').value='';
+el('keyword').value='';
+el('cost').value='';
+el('buyship').value='0';
+el('price').value='';
+el('fee').value='10';
+el('shipping').value='750';
+el('target').value='2000';
+
+editingId=null;
+
+el('registerButton').textContent='＋ 仕入れ候補を登録する';
+el('result').textContent='---';
+el('result').style.color='';
+el('details').hidden=true;
+
+saveData();
+}
+
+function resetData(){
+if(!confirm('入力内容をリセットしますか？登録済みの商品と検索条件は残ります。'))return;
+if(!saveData()){
+alert('入力内容を安全に保存できないため、リセットを中止しました。');
+return;
+}
+clearForm();
+
+}
+
+function registerProduct(){
+const data=getData();
+
+if(!data.keyword.trim()){
+alert('商品名・型番を入力してください');
+return;
+}
+
+if(!calculate())return;
+
+data.productUrl=data.productUrl.trim();
+
+if(data.productUrl){
+try{
+const url=new URL(data.productUrl);
+if(!['http:','https:'].includes(url.protocol))throw new Error();
+}catch(e){
+alert('商品URLを確認してください');
+return;
+}
+
+const normalized=normalizeUrl(data.productUrl);
+
+const duplicate=products.find(p=>
+p.id!==editingId&&
+p.data.productUrl&&
+normalizeUrl(p.data.productUrl)===normalized
+);
+
+if(duplicate){
+alert('同じ商品URLが登録されています。既存の商品を編集してください。');
+return;
+}
+}
+
+const existing=products.find(p=>p.id===editingId);
+
+const item={
+id:existing?existing.id:Date.now().toString()+'-'+Math.random().toString(36).slice(2),
+created:existing?existing.created:Date.now(),
+data:data
+};
+
+const next=existing
+?products.map(p=>p.id===editingId?item:p)
+:[...products,item];
+
+if(!saveProducts(next))return;
+
+alert(existing?'商品を更新しました':'仕入れ候補を登録しました');
+
+clearForm();
+renderList();
+
+el('listSection').scrollIntoView({behavior:'smooth'});
+}
+
+function editProduct(id){
+const p=products.find(item=>item.id===id);
+if(!p)return;
+
+if(el('keyword').value.trim()||el('cost').value||el('price').value){
+if(!confirm('現在の入力内容を保存商品の内容に置き換えますか？'))return;
+}
+
+ids.forEach(key=>{
+if(p.data[key]!==undefined)el(key).value=p.data[key];
+});
+
+editingId=id;
+
+el('registerButton').textContent='商品情報を更新する';
+
+calculate(true);
+saveData();
+
+el('calculator').scrollIntoView({behavior:'smooth'});
+}
+
+function deleteProduct(id){
+if(!confirm('この仕入れ候補を削除しますか？'))return;
+
+const next=products.filter(p=>p.id!==id);
+
+if(!saveProducts(next))return;
+
+if(editingId===id)clearForm();
+
+renderList();
+}
+
+function makeText(tag,text,className){
+const node=document.createElement(tag);
+node.textContent=text;
+if(className)node.className=className;
+return node;
+}
+
+function makeButton(text,className,action){
+const button=makeText('button',text,className);
+button.addEventListener('click',action);
+return button;
+}
+
+function renderList(){
+const all=products.map(p=>({
+...p,
+calc:getCalculation(p.data)
+})).filter(p=>p.calc);
+
+const filter=el('filter').value;
+const sort=el('sort').value;
+
+let list=all.filter(p=>{
+if(filter==='2000')return p.calc.profit>=2000;
+if(filter==='target')return p.calc.profit>=p.calc.target;
+return true;
+});
+
+list.sort((a,b)=>{
+if(sort==='margin')return b.calc.margin-a.calc.margin;
+if(sort==='new')return b.created-a.created;
+if(sort==='cost')return a.calc.totalCost-b.calc.totalCost;
+return b.calc.profit-a.calc.profit;
+});
+
+const totalCost=list.reduce((sum,p)=>sum+p.calc.totalCost,0);
+const totalProfit=list.reduce((sum,p)=>sum+p.calc.profit,0);
+
+const summary=el('summary');
+summary.replaceChildren();
+
+summary.append(
+makeText('div','登録商品：'+products.length+'件'),
+makeText('div','表示商品：'+list.length+'件'),
+makeText('div','表示商品の合計仕入れ額：'+yen(totalCost)),
+makeText('div','表示商品の合計予想利益：'+yen(totalProfit))
+);
+
+const root=el('productList');
+root.replaceChildren();
+
+if(!list.length){
+root.append(makeText('p','表示する商品がありません','note'));
+return;
+}
+
+list.forEach((p,i)=>{
+const c=p.calc;
+const card=document.createElement('div');
+
+card.className='item';
+
+card.append(
+makeText('h3',(i+1)+'位　'+p.data.keyword),
+makeText('p','仕入れ価格：'+yen(c.cost)),
+makeText('p','仕入れ送料：'+yen(c.buyship)),
+makeText('p','販売予定：'+yen(c.price)),
+makeText('div','予想利益 '+yen(c.profit),'profit '+(c.profit>=c.target?'positive':'negative')),
+makeText('p','利益率：'+c.margin.toFixed(1)+'%'),
+makeText('p','仕入れ上限：'+(c.maxCost<0?'仕入れ不可':yen(c.maxCost)))
+);
+
+const actions=document.createElement('div');
+actions.className='actions';
+
+if(p.data.productUrl){
+actions.append(makeButton('商品ページ','offmall',()=>openUrl(p.data.productUrl)));
+}
+
+actions.append(
+makeButton('編集','paypay',()=>editProduct(p.id)),
+makeButton('削除','delete',()=>deleteProduct(p.id))
+);
+
+card.append(actions);
+root.append(card);
+});
+}
+
+ids.forEach(id=>{
+el(id).addEventListener('input',()=>{
+saveData();
+calculate(true);
+});
+
+el(id).addEventListener('change',()=>{
+saveData();
+calculate(true);
+});
+});
+
+el('minSearch').addEventListener('input',saveSearch);
+el('minSearch').addEventListener('change',saveSearch);
+
+loadData();
+loadSearch();
+loadProducts();
+calculate(true);
+renderList();
+  let siteStatsSavedSnapshot = null;
+let siteStatsDataReady = false;
+function saveSiteStats(){
+  try{
+    if(!siteStatsDataReady){
+      el('marketStatus').textContent =
+        'サイト別相場の読み込みに失敗したため保存を中止しました。';
+      return false;
+    }
+
+    const currentSnapshot =
+      localStorage.getItem('sedori_market_site_stats');
+
+    if(currentSnapshot !== siteStatsSavedSnapshot){
+      el('marketStatus').textContent =
+        '別のタブでサイト別相場が更新されています。上書きを防止するため保存を中止しました。';
+      return false;
+    }
+
+    const nextSnapshot =
+      JSON.stringify(window.marketSiteStats || {});
+
+    localStorage.setItem(
+      'sedori_market_site_stats',
+      nextSnapshot
+    );
+
+    siteStatsSavedSnapshot = nextSnapshot;
+    return true;
+
+  }catch(e){
+    el('marketStatus').textContent =
+      'サイト別相場の保存に失敗しました。';
+    return false;
+  }
+}
+
+// v1.5 成約相場リサーチ
+(function(){
+const panel=document.createElement('div');
+panel.className='detail';
+panel.innerHTML=`
+<h2>成約相場リサーチ</h2>
+<p class="note">同じ型番・近い状態の成約価格を入力してください。</p>
+<div id="marketPrices"></div>
+<label>販売中の競合数（件）</label>
+<input id="marketCompetition" type="number" min="0" inputmode="numeric" placeholder="未調査">
+<label>直近30日以内の成約件数</label>
+<input id="marketSold" type="number" min="0" inputmode="numeric" placeholder="未調査">
+<button class="mercari" id="activeSearch">メルカリ 販売中検索</button>
+<div id="marketResult" class="detail"></div>
+<button class="register" id="applyMarket">中央値を販売価格に反映</button>
+<button class="reset" id="clearMarket">相場入力をクリア</button>
+<p class="note" id="marketStatus"></p>
+`;
+
+el('keyword').closest('section').append(panel);
+
+const marketIds=[];
+
+for(let i=1;i<=10;i++){
+const id='marketPrice'+i;
+marketIds.push(id);
+const label=document.createElement('label');
+label.textContent='成約価格 '+i+'（円）';
+label.htmlFor=id;
+const input=document.createElement('input');
+input.id=id;
+input.type='number';
+input.min='1';
+input.step='1';
+input.inputMode='numeric';
+input.placeholder='未入力';
+el('marketPrices').append(label,input);
+}
+
+marketIds.push('marketCompetition','marketSold');
+
+const marketKey='sedori_iphone_market_v15';
+
+function marketValues(){
+const site = document.getElementById('marketBulkSite')?.value;
+const stats = (window.marketSiteStats || {})[site];
+
+if(
+  window.bulkMarketMedian != null &&
+  stats &&
+  Array.isArray(stats.prices)
+){
+  return [...stats.prices]
+  .map(Number)
+  .filter(n=>Number.isSafeInteger(n)&&n>0)
+  .sort((a,b)=>a-b);
+}
+
+return marketIds.slice(0,10)
+.map(id=>Number(el(id).value))
+.filter(n=>Number.isSafeInteger(n)&&n>0)
+.sort((a,b)=>a-b);
+}
+
+function marketMedian(values){
+const m=Math.floor(values.length/2);
+return values.length%2
+?values[m]
+:Math.round((values[m-1]+values[m])/2);
+}
+
+function updateMarket(){
+const values=marketValues();
+const root=el('marketResult');
+root.replaceChildren();
+
+if(!values.length){
+root.textContent='成約価格を入力してください';
+return;
+}
+
+const avg=Math.round(
+values.reduce((a,b)=>a+b,0)/values.length
+);
+
+const rows=[
+['入力件数',values.length+'件'],
+['最低価格',yen(values[0])],
+['最高価格',yen(values[values.length-1])],
+['平均価格',yen(avg)],
+['中央値',yen(marketMedian(values))]
+];
+
+rows.forEach(([name,value])=>{
+const row=document.createElement('div');
+row.append(
+makeText('span',name),
+makeText('strong',value)
+);
+root.append(row);
+});
+}
+let marketSavedSnapshot = null;
+let marketDataReady = false;
+
+function saveMarket(){
+try{
+if(!marketDataReady){
+el('marketStatus').textContent='相場データの読み込みに失敗したため保存を中止しました';
+return false;
+}
+
+const currentSnapshot =
+  localStorage.getItem(marketKey);
+
+if(currentSnapshot !== marketSavedSnapshot){
+el('marketStatus').textContent='別のタブで相場データが更新されています。上書きを防止するため保存を中止しました。';
+return false;
+}
+
+const data={};
+marketIds.forEach(id=>data[id]=el(id).value);
+data.keyword=el('keyword').value;
+
+const nextSnapshot = JSON.stringify(data);
+
+localStorage.setItem(marketKey,nextSnapshot);
+marketSavedSnapshot = nextSnapshot;
+
+el('marketStatus').textContent='相場入力を保存しました';
+return true;
+
+}catch(e){
+el('marketStatus').textContent='保存に失敗しました';
+return false;
+}
+}
+function loadMarket(){
+marketDataReady = false;
+try{
+const currentSnapshot =
+  localStorage.getItem(marketKey);
+
+const data = JSON.parse(
+  currentSnapshot || '{}'
+);
+
+if(data.keyword===el('keyword').value){
+marketIds.forEach(id=>{
+el(id).value=data[id]??'';
+});
+}
+
+marketSavedSnapshot = currentSnapshot;
+marketDataReady = true;
+
+}catch(e){
+marketDataReady = false;
+}
+}
+
+
+function clearMarket(){
+window.bulkMarketMedian = null;marketIds.forEach(id=>el(id).value='');
+updateMarket();
+saveMarket();
+  document.querySelectorAll('[data-last-bulk-signature]').forEach(e=>{
+  delete e.dataset.lastBulkSignature;
+});
+}
+
+marketIds.forEach(id=>{
+el(id).addEventListener('focus',()=>{
+  el(id).dataset.previousValue = el(id).value;
+});
+el(id).addEventListener('input',(event)=>{
+if(event.isTrusted && /^marketPrice\d+$/.test(id)){
+  const site = el('marketBulkSite').value;
+  const stats = (window.marketSiteStats || {})[site];
+const oldPrice = Number(el(id).dataset.previousValue);
+const newPrice = Number(el(id).value);
+
+  const priceIndex = stats && Array.isArray(stats.prices)
+    ? stats.prices.indexOf(oldPrice)
+    : -1;
+
+  
+if(window.bulkMarketMedian != null &&
+   stats && stats.source !== 'manual' &&
+   Array.isArray(stats.prices) &&
+   (!Number.isSafeInteger(newPrice) || newPrice <= 0)){
+  return;
+}
+
+if(window.bulkMarketMedian != null &&
+   stats && stats.source !== 'manual' &&
+   priceIndex >= 0){
+
+    if(Number.isSafeInteger(newPrice) && newPrice > 0){
+      stats.prices[priceIndex] = newPrice;
+
+      const sorted = [...stats.prices].sort((a,b)=>a-b);
+
+            stats.median = marketMedian(sorted);
+      stats.count = sorted.length;
+         window.bulkMarketMedian = stats.median;
+
+     if(!saveSiteStats()) return;
+
+      const suffix = {
+        mercari: 'Mercari',
+        yahoo: 'Yahoo',
+        flea: 'Flea'
+      }[site];
+
+      if(suffix){
+        el('compare'+suffix+'Median').textContent =
+          stats.median.toLocaleString('ja-JP')+'円';
+
+        el('compare'+suffix+'Count').textContent =
+          stats.count+'件';
+      }
+
+            if(typeof window.updateSiteProfits === 'function'){
+        window.updateSiteProfits();
+      }
+
+      const bulkResult = el('marketBulkResult');
+      if(bulkResult){
+        const avg = Math.round(
+          sorted.reduce((a,b)=>a+b,0)/sorted.length
+        );
+
+        bulkResult.textContent = [
+          '抽出件数：'+sorted.length+'件',
+          '平均価格：'+yen(avg),
+          '中央値：'+yen(stats.median),
+          '最低価格：'+yen(sorted[0]),
+          '最高価格：'+yen(sorted[sorted.length-1]),
+          '',
+          '変更後の価格：',
+          sorted.map(n=>yen(n)).join(' / '),
+          '',
+          '手動変更を反映しました。'
+        ].join('\n');
+      }
+     }else{
+      return;
+    }
+  }else{
+   
+if(window.bulkMarketMedian != null &&
+   stats && stats.source !== 'manual' &&
+   Array.isArray(stats.prices)){
+
+      el(id).value = el(id).dataset.previousValue || '';
+      return;
+    }
+
+   
+window.bulkMarketMedian = null;
+
+const suffix = {
+  mercari: 'Mercari',
+  yahoo: 'Yahoo',
+  flea: 'Flea'
+}[site];
+
+if(suffix){
+  const values = marketValues();
+
+  window.marketSiteStats =
+    window.marketSiteStats || {};
+
+  if(values.length){
+    
+window.marketSiteStats[site] = {
+  median: marketMedian(values),
+  count: values.length,
+  prices: [...values],
+  source: 'manual'
+};
+
+
+    el('compare'+suffix+'Median').textContent =
+      marketMedian(values).toLocaleString('ja-JP')+'円';
+
+    el('compare'+suffix+'Count').textContent =
+      values.length+'件';
+  }else{
+    delete window.marketSiteStats[site];
+
+    el('compare'+suffix+'Median').textContent =
+      '未調査';
+
+    el('compare'+suffix+'Count').textContent =
+      '－';
+  }
+
+  if(!saveSiteStats()) return;
+
+  if(typeof window.updateSiteProfits === 'function'){
+    window.updateSiteProfits();
+  }
+}
+
+  }
+}
+updateMarket();
+saveMarket();
+el(id).dataset.previousValue = el(id).value;
+});
+});
+
+el('applyMarket').onclick=()=>{
+const values=marketValues();
+if(!values.length && window.bulkMarketMedian == null){
+alert('成約価格を入力してください');
+return;
+}
+el('price').value=window.bulkMarketMedian ?? marketMedian(values);
+saveData();
+calculate(true);
+el('calculator').scrollIntoView({behavior:'smooth'});
+};
+
+el('activeSearch').onclick=()=>{
+const q=el('keyword').value.trim();
+if(!q){
+alert('商品名・型番を入力してください');
+return;
+}
+saveData();
+saveMarket();
+window.open(
+'https://jp.mercari.com/search?keyword='+
+encodeURIComponent(q)+'&status=on_sale',
+'_blank','noopener'
+);
+};
+
+el('clearMarket').onclick=()=>{
+if(confirm('相場入力をクリアしますか？')){
+clearMarket();
+}
+};
+
+let lastKeyword=el('keyword').value;
+
+el('keyword').addEventListener('input',()=>{
+if(lastKeyword!==el('keyword').value){
+lastKeyword=el('keyword').value;
+clearMarket();
+  
+if(typeof window.restoreSiteStats === 'function'){
+  window.restoreSiteStats({});
+}
+
+}
+});
+
+const originalClear=clearForm;
+clearForm=function(){
+originalClear();
+lastKeyword=el('keyword').value;
+clearMarket();
+};
+
+const originalEdit=editProduct;
+editProduct=function(id){
+originalEdit(id);
+if(editingId===id){
+lastKeyword=el('keyword').value;
+clearMarket();
+}
+};
+
+loadMarket();
+updateMarket();
+
+document.querySelector('header p').textContent='iPhone版 v1.5';
+document.querySelector('main > p.note').textContent=
+'せどりスキャンPRO iPhone v1.5';
+})();
+  // v1.5.1 iPhone入力欄修正
+(function(){
+
+const fields=document.querySelectorAll(
+'#marketPrices input, #marketCompetition, #marketSold'
+);
+
+fields.forEach(input=>{
+input.type='text';
+input.inputMode='numeric';
+input.pattern='[0-9]*';
+input.autocomplete='off';
+input.style.display='block';
+input.style.width='100%';
+input.style.color='#172033';
+input.style.webkitTextFillColor='#172033';
+input.style.backgroundColor='#ffffff';
+input.style.opacity='1';
+input.style.fontSize='16px';
+input.style.textAlign='left';
+
+input.addEventListener('input',()=>{
+input.value=input.value.replace(/[^0-9]/g,'');
+},true);
+});
+
+document.querySelector('header p').textContent=
+'iPhone版 v1.5.1';
+
+document.querySelector('main > p.note').textContent=
+'せどりスキャンPRO iPhone v1.5.1';
+
+})();
+  // v1.5.2 レイアウト修正
+(function(){
+
+const style=document.createElement('style');
+
+style.textContent=`
+#marketPrices{
+display:block !important;
+width:100%;
+padding:0;
+border:0;
+}
+#marketPrices label{
+display:block;
+width:100%;
+margin-top:12px;
+}
+#marketPrices input{
+display:block;
+width:100% !important;
+min-width:0;
+box-sizing:border-box;
+}
+#marketResult{
+display:block !important;
+width:100%;
+padding:12px;
+border:0;
+}
+#marketResult > div{
+display:flex;
+justify-content:space-between;
+align-items:center;
+width:100%;
+gap:8px;
+}
+#marketResult strong{
+white-space:nowrap;
+}
+`;
+
+document.head.appendChild(style);
+
+document.querySelector('header p').textContent=
+'iPhone版 v1.5.2';
+
+document.querySelector('main > p.note').textContent=
+'せどりスキャンPRO iPhone v1.5.2';
+
+})();
+</script>
+  
+<script>
+(function(){
+
+const panel=document.createElement('section');
+
+panel.id='judgmentPanel';
+
+panel.innerHTML=`
+<h2>総合仕入れ判定</h2>
+<div id="judgeRank" style="font-size:26px;font-weight:bold;text-align:center;padding:15px">未判定</div>
+<div class="detail">
+<div><span>予想利益</span><strong id="judgeProfit">---</strong></div>
+<div><span>販売中の競合数</span><strong id="judgeActive">---</strong></div>
+<div><span>直近30日の成約数</span><strong id="judgeSold">---</strong></div>
+<div><span>需給比率</span><strong id="judgeRatio">---</strong></div>
+<div><span>販売見込み</span><strong id="judgeSpeed">---</strong></div>
+</div>
+<p id="judgeMessage" class="note"></p>
+<button class="calc" id="judgeButton">総合判定する</button>
+<p class="note">販売見込みは成約数と競合数から算出した参考値です。</p>
+`;
+
+document.getElementById('calculator')
+.after(panel);
+
+function findField(pattern){
+const labels=Array.from(
+document.querySelectorAll('label')
+);
+
+const label=labels.find(l=>
+pattern.test(l.textContent)
+);
+
+if(!label)return null;
+
+return label.control
+||label.querySelector('input,select')
+||label.nextElementSibling;
+}
+
+function readField(field){
+if(!field)return null;
+
+const raw=String(field.value??'').trim();
+
+if(!/^\d+$/.test(raw))return null;
+
+const n=Number(raw);
+
+return Number.isSafeInteger(n)?n:null;
+}
+
+function judge(){
+
+const active=readField(
+findField(/販売中.*競合数/)
+);
+
+const sold=readField(
+findField(/直近30日.*成約/)
+);
+
+const c=getCalculation(getData());
+
+const rank=el('judgeRank');
+
+el('judgeProfit').textContent=
+c?yen(c.profit):'未計算';
+
+el('judgeActive').textContent=
+active===null?'未調査':active+'件';
+
+el('judgeSold').textContent=
+sold===null?'未調査':sold+'件';
+
+let ratio=null;
+let speed='未判定';
+
+if(active!==null&&sold!==null){
+ratio=sold/Math.max(1,active);
+
+speed=ratio>=1?'高い':
+ratio>=0.5?'普通':'低い';
+}
+
+el('judgeRatio').textContent=
+ratio===null?'---':ratio.toFixed(2)+'倍';
+
+el('judgeSpeed').textContent=speed;
+
+let text='未判定';
+let color='#64748b';
+let message='利益と成約・競合データを入力してください。';
+
+if(c&&c.profit<c.target){
+
+text='C：見送り';
+color='#dc2626';
+message='目標利益に達していません。';
+
+}else if(c&&ratio!==null){
+
+if(c.profit>=5000&&ratio>=1){
+
+text='S：優先仕入れ';
+color='#16803c';
+message='利益と需給条件が良好です。';
+
+}else if(c.profit>=2000&&ratio>=1){
+
+text='A：仕入れ推奨';
+color='#16803c';
+message='利益と需給条件をクリアしています。';
+
+}else{
+
+text='B：仕入れ検討';
+color='#b45309';
+message='販売期間や利益条件を慎重に確認してください。';
+
+}
+
+}
+
+rank.textContent=text;
+rank.style.color=color;
+
+el('judgeMessage').textContent=message;
+
+}
+
+el('judgeButton').addEventListener('click',judge);
+
+document.addEventListener('input',judge);
+document.addEventListener('change',judge);
+
+document.querySelector('header p').textContent=
+'iPhone版 v1.6';
+
+document.querySelector('main > p.note').textContent=
+'せどりスキャンPRO iPhone v1.6';
+
+judge();
+
+})();
+</script>
+
+<script>
+// v1.7 商品別相場保存・ランク管理
+(function(){
+
+const marketIds=Array.from(
+{length:10},
+(_,i)=>'marketPrice'+(i+1)
+);
+
+marketIds.push(
+'marketCompetition',
+'marketSold'
+);
+
+function captureMarket(){
+const data={};
+marketIds.forEach(id=>{
+data[id]=el(id).value;
+});
+return data;
+}
+
+function refreshJudge(){
+el('judgeButton').click();
+}
+
+function restoreMarket(data){
+marketIds.forEach(id=>{
+el(id).value=data?.[id]??'';
+});
+
+el('marketCompetition').dispatchEvent(
+new Event('input',{bubbles:true})
+);
+
+refreshJudge();
+}
+
+function readCount(value){
+const raw=String(value??'').trim();
+
+if(!/^\d+$/.test(raw))return null;
+
+const n=Number(raw);
+
+return Number.isSafeInteger(n)?n:null;
+}
+
+function getRank(p){
+
+const c=getCalculation(p.data);
+
+const active=readCount(
+p.market?.marketCompetition
+);
+
+const sold=readCount(
+p.market?.marketSold
+);
+
+const ratio=active===null||sold===null
+?null:sold/Math.max(1,active);
+
+const speed=ratio===null?'未判定':
+ratio>=1?'高い':
+ratio>=0.5?'普通':'低い';
+
+let rank='未判定';
+let order=0;
+let color='#64748b';
+
+if(c&&c.profit<c.target){
+rank='C：見送り';
+order=1;
+color='#dc2626';
+}else if(c&&ratio!==null){
+
+if(c.profit>=5000&&ratio>=1){
+rank='S：優先仕入れ';
+order=4;
+color='#16803c';
+}else if(c.profit>=2000&&ratio>=1){
+rank='A：仕入れ推奨';
+order=3;
+color='#16803c';
+}else{
+rank='B：仕入れ検討';
+order=2;
+color='#b45309';
+}
+
+}
+
+return {
+rank,order,color,active,sold,ratio,speed
+};
+
+}
+
+let registering=false;
+
+const oldRegister=registerProduct;
+
+registerProduct=function(){
+
+registering=true;
+
+try{
+oldRegister();
+}finally{
+registering=false;
+}
+
+};
+
+const oldSave=saveProducts;
+
+saveProducts=function(next){
+
+if(registering){
+
+const market=captureMarket();
+
+next=next.map(p=>{
+
+const previous=products.find(
+item=>item.id===p.id
+);
+
+if(!previous||p!==previous){
+
+return {
+  ...p,
+  market:{...market},
+  marketSiteStats:JSON.parse(
+    JSON.stringify(window.marketSiteStats || {})
+  )
+};
+
+}
+
+return p;
+
+});
+
+}
+
+return oldSave(next);
+
+};
+
+const oldEdit=editProduct;
+
+editProduct=function(id){
+
+const p=products.find(
+item=>item.id===id
+);
+
+if(!p)return;
+
+const before=captureMarket();
+const oldId=editingId;
+const oldKeyword=el('keyword').value;
+
+const oldConfirm=window.confirm;
+let cancelled=false;
+
+window.confirm=function(message){
+const result=oldConfirm.call(
+window,message
+);
+if(!result)cancelled=true;
+return result;
+};
+
+try{
+oldEdit(id);
+}finally{
+window.confirm=oldConfirm;
+}
+
+if(cancelled){
+restoreMarket(before);
+return;
+}
+
+if(editingId===id){
+restoreMarket(p.market);
+  
+if(typeof window.restoreSiteStats === 'function'){
+  window.restoreSiteStats(p.marketSiteStats || {});
+}
+
+}else if(editingId===oldId&&
+el('keyword').value===oldKeyword){
+restoreMarket(before);
+}
+
+};
+
+const oldClear=clearForm;
+
+clearForm=function(){
+oldClear();
+  
+if(typeof window.restoreSiteStats === 'function'){
+  window.restoreSiteStats({});
+}
+
+refreshJudge();
+};
+
+const oldApply=el('applyMarket').onclick;
+
+el('applyMarket').onclick=function(){
+oldApply.call(this);
+refreshJudge();
+};
+
+el('clearMarket').addEventListener(
+'click',refreshJudge
+);
+
+el('sort').append(
+new Option('仕入れランクが高い順','rank')
+);
+
+el('filter').append(
+new Option('S・Aランクのみ','sa'),
+new Option('Sランクのみ','s'),
+new Option('未判定の商品','unknown')
+);
+
+renderList=function(){
+
+const all=products.map(p=>({
+...p,
+calc:getCalculation(p.data),
+judge:getRank(p)
+})).filter(p=>p.calc);
+
+const filter=el('filter').value;
+const sort=el('sort').value;
+
+let list=all.filter(p=>{
+
+if(filter==='2000')
+return p.calc.profit>=2000;
+
+if(filter==='target')
+return p.calc.profit>=p.calc.target;
+
+if(filter==='sa')
+return p.judge.order>=3;
+
+if(filter==='s')
+return p.judge.order===4;
+
+if(filter==='unknown')
+return p.judge.order===0;
+
+return true;
+
+});
+
+list.sort((a,b)=>{
+
+if(sort==='rank')
+return b.judge.order-a.judge.order
+||b.calc.profit-a.calc.profit;
+
+if(sort==='margin')
+return b.calc.margin-a.calc.margin;
+
+if(sort==='new')
+return b.created-a.created;
+
+if(sort==='cost')
+return a.calc.totalCost-b.calc.totalCost;
+
+return b.calc.profit-a.calc.profit;
+
+});
+
+const totalCost=list.reduce(
+(sum,p)=>sum+p.calc.totalCost,0
+);
+
+const totalProfit=list.reduce(
+(sum,p)=>sum+p.calc.profit,0
+);
+
+const sCount=all.filter(
+p=>p.judge.order===4
+).length;
+
+const aCount=all.filter(
+p=>p.judge.order===3
+).length;
+
+el('summary').replaceChildren(
+
+makeText('div',
+'登録商品：'+products.length+'件'),
+
+makeText('div',
+'Sランク：'+sCount+'件'),
+
+makeText('div',
+'Aランク：'+aCount+'件'),
+
+makeText('div',
+'表示商品：'+list.length+'件'),
+
+makeText('div',
+'合計仕入れ額：'+yen(totalCost)),
+
+makeText('div',
+'合計予想利益：'+yen(totalProfit))
+
+);
+
+const root=el('productList');
+
+root.replaceChildren();
+
+if(!list.length){
+
+root.append(
+makeText('p',
+'表示する商品がありません','note')
+);
+
+return;
+
+}
+
+list.forEach((p,i)=>{
+
+const c=p.calc;
+const j=p.judge;
+
+const card=document.createElement('div');
+card.className='item';
+
+const rank=makeText('div',j.rank);
+
+rank.style.color=j.color;
+rank.style.fontWeight='bold';
+rank.style.fontSize='20px';
+rank.style.marginBottom='10px';
+
+card.append(
+
+makeText('h3',
+(i+1)+'位　'+p.data.keyword),
+
+rank,
+
+makeText('p',
+'仕入れ価格：'+yen(c.cost)),
+
+makeText('p',
+'仕入れ送料：'+yen(c.buyship)),
+
+makeText('p',
+'販売予定：'+yen(c.price)),
+
+makeText('div',
+'予想利益 '+yen(c.profit),
+'profit '+(
+c.profit>=c.target?'positive':'negative'
+)),
+
+makeText('p',
+'利益率：'+c.margin.toFixed(1)+'%'),
+
+makeText('p',
+'仕入れ上限：'+(
+c.maxCost<0?'仕入れ不可':yen(c.maxCost)
+)),
+
+makeText('p',
+'販売中の競合数：'+(
+j.active===null?'未調査':j.active+'件'
+)),
+
+makeText('p',
+'直近30日の成約数：'+(
+j.sold===null?'未調査':j.sold+'件'
+)),
+
+makeText('p',
+'需給比率：'+(
+j.ratio===null?'---':j.ratio.toFixed(2)+'倍'
+)),
+
+makeText('p',
+'販売見込み：'+j.speed)
+
+);
+
+const actions=document.createElement('div');
+
+actions.className='actions';
+
+if(p.data.productUrl){
+
+actions.append(
+makeButton('商品ページ','offmall',
+()=>openUrl(p.data.productUrl))
+);
+
+}
+
+actions.append(
+
+makeButton('編集','paypay',
+()=>editProduct(p.id)),
+
+makeButton('削除','delete',
+()=>deleteProduct(p.id))
+
+);
+
+card.append(actions);
+root.append(card);
+
+});
+
+};
+
+document.querySelector('header p').textContent=
+'iPhone版 v1.7';
+
+document.querySelector('main > p.note').textContent=
+'せどりスキャンPRO iPhone v1.7';
+
+renderList();
+refreshJudge();
+
+})();
+</script>
+
+<script>
+// v1.7.1 起動時の一覧表示修正
+(function(){
+
+function refreshScreen(){
+
+if(document.visibilityState==='hidden'){
+return;
+}
+
+renderList();
+
+const button=el('judgeButton');
+
+if(button){
+button.click();
+}
+
+}
+
+function refreshAfterLaunch(){
+
+refreshScreen();
+
+setTimeout(refreshScreen,300);
+
+setTimeout(refreshScreen,1000);
+
+}
+
+window.addEventListener(
+'load',refreshAfterLaunch
+);
+
+window.addEventListener(
+'pageshow',refreshAfterLaunch
+);
+
+window.addEventListener(
+'focus',refreshAfterLaunch
+);
+
+document.addEventListener(
+'visibilitychange',function(){
+
+if(document.visibilityState==='visible'){
+refreshAfterLaunch();
+}
+
+});
+
+document.querySelector('header p').textContent=
+'iPhone版 v1.7.1';
+
+document.querySelector('main > p.note').textContent=
+'せどりスキャンPRO iPhone v1.7.1';
+
+refreshAfterLaunch();
+
+})();
+</script>
+
+<script>
+// v1.8 バックアップ・復元機能
+(function(){
+
+const backupKey='sedori_iphone_backup_date';
+
+const panel=document.createElement('section');
+
+panel.id='backupPanel';
+
+panel.innerHTML=`
+<h2>データ管理・バックアップ</h2>
+
+<div class="detail">
+<div>
+<span>登録商品数</span>
+<strong id="backupCount">---</strong>
+</div>
+<div>
+<span>最終バックアップ作成</span>
+<strong id="backupDate">未実施</strong>
+</div>
+</div>
+
+<button class="register" id="exportBackup">
+バックアップファイルを作成
+</button>
+
+<button class="paypay" id="importBackup">
+バックアップから復元
+</button>
+
+<input id="backupFile"
+type="file"
+accept=".json,application/json"
+style="display:none">
+
+<p class="note" id="backupStatus"></p>
+
+<p class="note">
+バックアップはiPhoneのファイルアプリに保存してください。
+復元時は既存の商品を残し、未登録の商品を追加します。
+</p>
+`;
+
+el('listSection').after(panel);
+
+function updateBackupStatus(){
+
+el('backupCount').textContent=
+products.length+'件';
+
+try{
+
+const date=localStorage.getItem(backupKey);
+
+el('backupDate').textContent=date
+?new Date(date).toLocaleString('ja-JP')
+:'未実施';
+
+}catch(e){
+
+el('backupDate').textContent='確認不可';
+
+}
+
+}
+
+el('exportBackup').onclick=function(){
+
+if(!listReady){
+
+alert('保存データを確認できません');
+return;
+
+}
+
+try{
+
+const queueBackup = JSON.parse(
+  localStorage.getItem('sedori_iphone_multi_queue_v27') || '[]'
+);
+
+if(!Array.isArray(queueBackup)){
+  throw new Error('一括リサーチデータが不正です');
+}
+
+if(!products.length && !queueBackup.length){
+  alert('バックアップ対象の商品がありません');
+  return;
+}
+const now=new Date();
+
+const backup={
+app:'sedori-scan-iphone',
+version:1,
+created:now.toISOString(),
+products:products,
+multiQueue:queueBackup
+};
+
+const blob=new Blob(
+[JSON.stringify(backup,null,2)],
+{type:'application/json'}
+);
+
+const url=URL.createObjectURL(blob);
+
+const a=document.createElement('a');
+
+a.href=url;
+
+a.download='sedori_backup_'+
+now.toISOString().replace(/[:.]/g,'-')
++'.json';
+
+document.body.appendChild(a);
+
+a.click();
+
+a.remove();
+
+setTimeout(()=>{
+URL.revokeObjectURL(url);
+},60000);
+
+localStorage.setItem(
+backupKey,now.toISOString()
+);
+
+updateBackupStatus();
+
+el('backupStatus').textContent=
+'ファイルを作成しました。ファイルアプリで保存を確認してください。';
+
+}catch(e){
+
+alert('バックアップ作成処理に失敗しました');
+
+}
+
+};
+
+el('importBackup').onclick=function(){
+
+el('backupFile').click();
+
+};
+
+el('backupFile').onchange=async function(){
+
+const file=this.files[0];
+
+this.value='';
+
+if(!file)return;
+
+try{
+
+if(!listReady){
+throw new Error();
+}
+
+const backup=JSON.parse(
+await file.text()
+);
+
+if(
+backup.app!=='sedori-scan-iphone'||
+backup.version!==1||
+!Array.isArray(backup.products)||
+(
+  backup.multiQueue !== undefined &&
+  !Array.isArray(backup.multiQueue)
+)
+){
+
+throw new Error();
+
+}
+
+const valid=backup.products.every(p=>
+p&&
+typeof p.id==='string'&&
+p.id.length>0&&
+Number.isFinite(p.created)&&
+p.data&&
+typeof p.data.keyword==='string'&&
+p.data.keyword.trim()&&
+typeof p.data.productUrl==='string'&&
+getCalculation(p.data)&&
+(!p.market||
+(typeof p.market==='object'&&
+!Array.isArray(p.market)))
+);
+
+if(!valid){
+
+throw new Error();
+
+}
+const incomingQueue = backup.multiQueue || [];
+
+const validQueue = incomingQueue.every(function(item){
+  return item &&
+    typeof item === 'object' &&
+    !Array.isArray(item) &&
+    typeof item.brand === 'string' &&
+    typeof item.name === 'string' &&
+    typeof item.model === 'string' &&
+    Number.isFinite(item.price) &&
+    item.price > 0 &&
+    ['未調査','調査済み'].includes(item.status);
+});
+
+if(!validQueue){
+  throw new Error('一括リサーチデータが不正です');
+}
+  const currentQueue = JSON.parse(
+  localStorage.getItem('sedori_iphone_multi_queue_v27') || '[]'
+);
+
+if(!Array.isArray(currentQueue)){
+  throw new Error('現在の商品データが不正です');
+}
+
+const queueKey = function(item){
+  return JSON.stringify([
+    item.brand,
+    item.name,
+    item.model,
+    item.price,
+    item.rank
+  ]);
+};
+
+const existingQueueKeys = new Set(
+  currentQueue.map(queueKey)
+);
+
+const queueAdditions = [];
+
+incomingQueue.forEach(function(item){
+  const key = queueKey(item);
+  if(!existingQueueKeys.has(key)){
+    queueAdditions.push(item);
+    existingQueueKeys.add(key);
+  }
+});
+const existingIds=new Set(
+products.map(p=>p.id)
+);
+
+const additions=[];
+
+backup.products.forEach(p=>{
+
+if(!existingIds.has(p.id)){
+
+additions.push(p);
+existingIds.add(p.id);
+
+}
+
+});
+
+if(!additions.length && !queueAdditions.length){
+
+alert('追加する商品はありません。既存商品は変更されません。');
+
+return;
+
+}
+
+if(!confirm(
+  '通常の登録商品：' + additions.length + '件\n' +
+  '一括リサーチ商品：' + queueAdditions.length + '件\n\n' +
+  '復元しますか？既存の商品は残ります。'
+))return;
+
+const next=[
+...products,
+...additions
+];
+
+if(additions.length > 0){
+  if(!saveProducts(next)) return;
+}
+if(queueAdditions.length > 0){
+  const nextQueue = [
+    ...currentQueue,
+    ...queueAdditions
+  ];
+
+  try{
+  localStorage.setItem(
+    'sedori_iphone_multi_queue_v27',
+    JSON.stringify(nextQueue)
+  );
+}catch(error){
+  renderList();
+  updateBackupStatus();
+
+  alert(
+    '通常の登録商品：' + additions.length + '件復元\n' +
+    '一括リサーチ商品の保存に失敗しました。\n' +
+    'バックアップファイルを残して再度お試しください。'
+  );
+
+  return;
+}
+}
+el('filter').value='all';
+
+renderList();
+
+updateBackupStatus();
+
+const restoreMessage =
+  '通常の登録商品：' + additions.length + '件\n' +
+  '一括リサーチ商品：' + queueAdditions.length + '件\n' +
+  '復元が完了しました。';
+
+el('backupStatus').textContent = restoreMessage;
+
+alert(restoreMessage);
+if(queueAdditions.length > 0){
+  window.location.reload();
+}
+}catch(e){
+
+alert('復元できませんでした。バックアップファイルを確認してください。');
+
+}
+
+};
+
+const previousRender=renderList;
+
+renderList=function(){
+
+previousRender();
+
+updateBackupStatus();
+
+};
+
+document.querySelector('header p').textContent=
+'iPhone版 v1.8';
+
+document.querySelector('main > p.note').textContent=
+'せどりスキャンPRO iPhone v1.8';
+
+updateBackupStatus();
+
+})();
+</script>
+
+<script>
+// v1.9 商品情報入力サポート
+(function(){
+
+const style=document.createElement('style');
+
+style.textContent=`
+.quickActions{
+display:flex;
+gap:8px;
+margin:6px 0 12px;
+}
+.quickActions button{
+flex:1;
+width:auto;
+min-width:0;
+padding:10px;
+font-size:13px;
+margin-top:0;
+background:#475569;
+}
+`;
+
+document.head.appendChild(style);
+
+function updateField(id,value){
+
+const field=el(id);
+
+field.value=value;
+
+field.dispatchEvent(
+new Event('input',{bubbles:true})
+);
+
+field.dispatchEvent(
+new Event('change',{bubbles:true})
+);
+
+}
+
+async function pasteField(id){
+
+let value;
+
+try{
+
+value=await navigator.clipboard.readText();
+
+}catch(e){
+
+value=prompt(
+'コピーした内容をここに貼り付けてください'
+);
+
+}
+
+if(value===null)return;
+
+value=value.trim();
+
+if(!value){
+
+alert('貼り付ける内容がありません');
+return;
+
+}
+
+if(id==='productUrl'){
+
+try{
+
+const url=new URL(value);
+
+if(!['http:','https:'].includes(url.protocol)){
+throw new Error();
+}
+
+value=url.href;
+
+}catch(e){
+
+alert('商品URLをコピーしてください');
+return;
+
+}
+
+}
+
+if(id==='cost'){
+
+value=value.normalize('NFKC')
+.replace(/税込|税抜|税別/g,'')
+.replace(/[¥￥円,\s]/g,'');
+
+if(
+!/^\d+$/.test(value)||
+!Number.isSafeInteger(Number(value))
+){
+
+alert('価格だけをコピーしてください');
+return;
+
+}
+
+}
+
+if(
+el(id).value&&
+el(id).value!==value&&
+!confirm('現在の入力内容を置き換えますか？')
+){
+
+return;
+
+}
+
+updateField(id,value);
+
+}
+
+async function copyKeyword(){
+
+const value=el('keyword').value.trim();
+
+if(!value){
+
+alert('商品名・型番を入力してください');
+return;
+
+}
+
+try{
+
+await navigator.clipboard.writeText(value);
+
+alert('商品名・型番をコピーしました');
+
+}catch(e){
+
+el('keyword').focus();
+el('keyword').select();
+
+alert('選択した商品名を手動でコピーしてください');
+
+}
+
+}
+
+function addActions(id,buttons){
+
+const row=document.createElement('div');
+
+row.className='quickActions';
+
+buttons.forEach(([name,action])=>{
+
+const button=document.createElement('button');
+
+button.type='button';
+
+button.textContent=name;
+
+button.addEventListener('click',action);
+
+row.append(button);
+
+});
+
+el(id).after(row);
+
+}
+
+addActions('productUrl',[
+['URLを貼り付け',()=>pasteField('productUrl')]
+]);
+
+addActions('keyword',[
+['商品名を貼り付け',()=>pasteField('keyword')],
+['商品名をコピー',copyKeyword]
+]);
+
+addActions('cost',[
+['価格を貼り付け',()=>pasteField('cost')]
+]);
+
+document.querySelector('header p').textContent=
+'iPhone版 v1.9';
+
+document.querySelector('main > p.note').textContent=
+'せどりスキャンPRO iPhone v1.9';
+
+})();
+</script>
+
+<script>
+// v1.9.1 仕入れ価格の誤認防止
+(function(){
+
+const buttons = document.querySelectorAll('.quickActions button');
+
+const oldButton = Array.from(buttons).find(
+b => b.textContent === '価格を貼り付け'
+);
+
+if(!oldButton)return;
+
+const newButton = oldButton.cloneNode(true);
+oldButton.replaceWith(newButton);
+
+newButton.addEventListener('click',async function(){
+
+let value;
+
+try{
+value = await navigator.clipboard.readText();
+}catch(e){
+value = prompt('税込価格を貼り付けてください');
+}
+
+if(value === null)return;
+
+value = value.normalize('NFKC').trim();
+
+if(/税抜|税別|税抜き|本体価格|外税/.test(value)){
+alert('税抜価格の可能性があります。税込価格を確認してから貼り付けてください。');
+return;
+}
+
+value = value
+.replace(/\(税込み?\)|税込み?/g,'')
+.replace(/[¥￥円,\s]/g,'');
+
+if(!/^\d+$/.test(value) ||
+!Number.isSafeInteger(Number(value))){
+alert('税込価格だけをコピーしてください。');
+return;
+}
+
+const field = el('cost');
+
+if(field.value && field.value !== value){
+if(!confirm('現在の仕入れ価格を置き換えますか？'))return;
+}
+
+field.value = value;
+
+field.dispatchEvent(new Event('input',{bubbles:true}));
+field.dispatchEvent(new Event('change',{bubbles:true}));
+
+});
+
+document.querySelector('header p').textContent =
+'iPhone版 v1.9.1';
+
+document.querySelector('main > p.note').textContent =
+'せどりスキャンPRO iPhone v1.9.1';
+
+})();
+</script>
+
+<script>
+// v2.0 商品情報の一括取り込み
+(function(){
+
+const panel = document.createElement('section');
+
+panel.innerHTML = `
+<h2>商品情報の一括取り込み</h2>
+<p class="note">商品ページからコピーした文章を貼り付けてください。</p>
+
+<textarea id="bulkText"
+rows="6"
+style="width:100%;font-size:16px;padding:10px;border:1px solid #cbd5e1;border-radius:8px;"
+placeholder="商品名・価格・商品状態など"></textarea>
+
+<button type="button" id="bulkPaste">
+コピーした文章を貼り付け
+</button>
+
+<button type="button" id="bulkAnalyze">
+商品情報を解析する
+</button>
+
+<div id="bulkResult" hidden>
+
+<label>商品名・型番</label>
+<input id="bulkName" type="text">
+
+<label>税込仕入れ価格</label>
+<input id="bulkCost" type="number" inputmode="numeric">
+
+<label>商品状態（確認用）</label>
+<input id="bulkCondition" type="text">
+
+<p id="bulkWarning"
+style="color:#b45309;font-size:13px;"></p>
+
+<button type="button" id="bulkApply">
+仕入れ情報に反映する
+</button>
+
+</div>
+`;
+
+document.querySelector('main').prepend(panel);
+
+el('bulkPaste').onclick = async function(){
+
+let value;
+
+try{
+value = await navigator.clipboard.readText();
+}catch(e){
+value = prompt('商品情報を貼り付けてください');
+}
+
+if(value !== null){
+el('bulkText').value = value;
+el('bulkResult').hidden = true;
+}
+
+};
+
+el('bulkText').addEventListener('input',function(){
+el('bulkResult').hidden = true;
+});
+
+el('bulkAnalyze').onclick = function(){
+
+const text = el('bulkText').value.normalize('NFKC').trim();
+
+if(!text){
+alert('商品情報を貼り付けてください');
+return;
+}
+
+const lines = text.split(/\n/).map(
+v => v.trim()
+).filter(Boolean);
+
+const name = lines.find(v =>
+!/[¥￥]|円|税込|税抜|税別|送料|商品状態|動作確認|中古品|未使用|https?:/.test(v)
+) || '';
+
+const prices = [];
+
+lines.forEach(line => {
+
+if(/税抜|税別|外税|本体価格|送料|定価|参考価格|ポイント|値引|割引/.test(line))return;
+
+const matches = line.matchAll(
+/[¥￥]\s*([\d,]+)|([\d,]+)\s*円/g
+);
+
+for(const match of matches){
+
+const number = Number(
+(match[1] || match[2]).replace(/,/g,'')
+);
+
+if(Number.isSafeInteger(number) && number > 0){
+prices.push(number);
+}
+
+}
+
+});
+
+const uniquePrices = [...new Set(prices)];
+
+const condition = lines.filter(v =>
+/動作確認|動作未確認|ジャンク|未使用|美品|傷|汚れ|中古品|付属品/.test(v)
+).join(' / ');
+
+el('bulkName').value = name;
+
+el('bulkCost').value =
+uniquePrices.length === 1 ? uniquePrices[0] : '';
+
+el('bulkCondition').value = condition;
+
+el('bulkWarning').textContent =
+uniquePrices.length === 1
+? '商品名と税込価格が正しいか確認してください。'
+: '価格を特定できません。税込価格を手動で入力してください。';
+
+el('bulkResult').hidden = false;
+
+};
+
+el('bulkApply').onclick = function(){
+
+const name = el('bulkName').value.trim();
+const cost = el('bulkCost').value.trim();
+
+if(!name){
+alert('商品名を確認してください');
+return;
+}
+
+if(!/^\d+$/.test(cost) ||
+!Number.isSafeInteger(Number(cost)) ||
+Number(cost) <= 0){
+alert('税込仕入れ価格を確認してください');
+return;
+}
+
+if(!confirm(
+'商品名と税込価格を仕入れ情報に反映しますか？'
+))return;
+
+el('keyword').value = name;
+el('keyword').dispatchEvent(
+new Event('input',{bubbles:true})
+);
+el('keyword').dispatchEvent(
+new Event('change',{bubbles:true})
+);
+
+el('cost').value = cost;
+el('cost').dispatchEvent(
+new Event('input',{bubbles:true})
+);
+el('cost').dispatchEvent(
+new Event('change',{bubbles:true})
+);
+
+alert('仕入れ情報に反映しました');
+
+el('keyword').scrollIntoView({
+behavior:'smooth',
+block:'center'
+});
+
+};
+
+document.querySelector('header p').textContent =
+'iPhone版 v2.0';
+
+document.querySelector('main > p.note').textContent =
+'せどりスキャンPRO iPhone v2.0';
+
+})();
+</script>
+
+<script>
+// v2.0.1 オフモール文章解析の改善
+(function(){
+
+const oldAnalyze = el('bulkAnalyze').onclick;
+
+el('bulkAnalyze').onclick = function(){
+
+const raw = el('bulkText').value
+.normalize('NFKC').trim();
+
+if(!raw){
+oldAnalyze.call(this);
+return;
+}
+
+oldAnalyze.call(this);
+
+const text = raw.replace(/\s+/g,' ');
+
+const rank = text.match(
+/(?:^|\s)([SABCD])\s*RANK\b/i
+);
+
+const isOffmall =
+/型番\s*:/.test(text) &&
+(/商品ランク|入荷ホヤホヤ|RANK/i.test(text));
+
+if(isOffmall){
+
+const makerMatch = text.match(
+/^(?:\d{1,3}\s+)?(.+?)\s*型番\s*:/
+);
+
+const maker = makerMatch
+? makerMatch[1].trim()
+: '';
+
+const modelMatch = text.match(
+/型番\s*:\s*(.+?)(?=\s+(?:入荷ホヤホヤ|[SABCD]\s*RANK|商品ランク|[\d,]+\s*(?:\(税込\)|円))|$)/i
+);
+
+let model = modelMatch
+? modelMatch[1].trim()
+: '';
+
+model = model.replace(
+/\s+(グラフィックボード|デジタルカメラ|デジタル一眼レフ|ミラーレス一眼|カメラレンズ|ゲーム機本体|ゲームソフト|エフェクター|スピニングリール|ベイトリール|フィギュア|ノートパソコン|腕時計|双眼鏡)$/,
+''
+).trim();
+
+el('bulkName').value = model
+? [maker,model].filter(Boolean).join(' ')
+: '';
+
+}
+
+if(rank){
+el('bulkCondition').value =
+rank[1].toUpperCase() + 'ランク';
+}
+
+const prices = [];
+
+const normalized = raw.replace(
+/([\d,]+)\s*\(税込み?\)\s*円/g,
+'$1円(税込)'
+);
+
+normalized.split(/\n/).forEach(line => {
+
+if(/税抜|税別|外税|本体価格|送料|定価|参考価格|ポイント|値引|割引/.test(line))return;
+
+const matches = line.matchAll(
+/[¥￥]\s*([\d,]+)|([\d,]+)\s*円/g
+);
+
+for(const match of matches){
+
+const price = Number(
+(match[1] || match[2]).replace(/,/g,'')
+);
+
+if(Number.isSafeInteger(price) && price > 0){
+prices.push(price);
+}
+
+}
+
+});
+
+const unique = [...new Set(prices)];
+
+el('bulkCost').value =
+unique.length === 1 ? unique[0] : '';
+
+el('bulkWarning').textContent =
+unique.length === 1
+? '商品名・型番と税込価格を確認してください。'
+: '価格を特定できません。税込価格を手動で入力してください。';
+
+};
+
+const style = document.createElement('style');
+
+style.textContent = `
+#bulkPaste,
+#bulkAnalyze,
+#bulkApply{
+background:#14243b !important;
+color:#ffffff !important;
+opacity:1;
+}
+#bulkPaste{
+background:#475569 !important;
+}
+#bulkApply{
+background:#15803d !important;
+}
+`;
+
+document.head.appendChild(style);
+
+document.querySelector('header p').textContent =
+'iPhone版 v2.0.1';
+
+document.querySelector('main > p.note').textContent =
+'せどりスキャンPRO iPhone v2.0.1';
+
+})();
+</script>
+<script>
+// v2.0.2 オフモール解析精度向上
+(function(){
+
+const previousAnalyze = el('bulkAnalyze').onclick;
+
+function cleanName(value){
+
+return value
+.replace(/プライスダウン|PRICE\s*DOWN/gi,' ')
+.replace(/入荷ホヤホヤ|値下げしました/g,' ')
+.replace(/\s+/g,' ')
+.trim();
+
+}
+
+function fixMaker(value){
+
+return value
+.replace(/\bCANNON\b/gi,'Canon')
+.replace(/\bNIKKON\b/gi,'Nikon')
+.replace(/\bOLYMPAS\b/gi,'OLYMPUS')
+.replace(/\bSHIMNO\b/gi,'SHIMANO')
+.replace(/\bDAIWA\s+DAIWA\b/gi,'DAIWA')
+.replace(/キャノン/g,'キヤノン')
+.replace(/バンダイナムコ\s+バンダイナムコ/g,'バンダイナムコ');
+
+}
+
+function removeCategory(value){
+
+const categories =
+/\s+(?:デジタルカメラ|コンパクトデジタルカメラ|デジタル一眼レフカメラ|デジタル一眼レフ|ミラーレス一眼|カメラレンズ|交換レンズ|レンズ|ギターエフェクター|コンパクトエフェクター|エフェクター|スピニングリール|ベイトリール|電動リール|リール|釣具|釣り具|フィギュア|完成品フィギュア|ゲーム機本体|ゲーム機|ゲームソフト|グラフィックボード|ノートパソコン|パソコン周辺機器|腕時計|双眼鏡)$/i;
+
+let before;
+
+do{
+before = value;
+value = value.replace(categories,'').trim();
+}while(before !== value);
+
+return value;
+
+}
+
+function mergeName(maker,model){
+
+maker = fixMaker(cleanName(maker));
+model = fixMaker(cleanName(model));
+
+model = removeCategory(model);
+
+if(!model)return maker;
+
+if(!maker)return model;
+
+const a = maker.toLowerCase();
+const b = model.toLowerCase();
+
+if(b === a || b.startsWith(a+' ')){
+return model;
+}
+
+return maker+' '+model;
+
+}
+
+el('bulkAnalyze').onclick = function(){
+
+previousAnalyze.call(this);
+
+const raw = el('bulkText').value
+.normalize('NFKC').trim();
+
+if(!raw)return;
+
+const text = raw.replace(/\s+/g,' ');
+
+const warnings = [];
+
+const makerMatch = text.match(
+/^(?:\d{1,3}\s+)?(.+?)\s*型番\s*:/
+);
+
+const modelMatch = text.match(
+/型番\s*:\s*(.+?)(?=\s+(?:入荷ホヤホヤ|プライスダウン|商品ランク|ジャンク品?|[SABCD]\s*RANK|[¥￥]|[\d,]+\s*(?:\(税込|円))|$)/i
+);
+
+if(makerMatch && modelMatch){
+
+el('bulkName').value = mergeName(
+makerMatch[1],
+modelMatch[1]
+);
+
+}else{
+
+el('bulkName').value = removeCategory(
+fixMaker(
+cleanName(el('bulkName').value)
+)
+);
+
+}
+
+const condition = el('bulkCondition');
+
+if(/ジャンク|JUNK/i.test(text)){
+
+if(!/ジャンク/.test(condition.value)){
+
+condition.value = [
+'ジャンク品',
+condition.value
+].filter(Boolean).join(' / ');
+
+}
+
+warnings.push(
+'ジャンク品です。動作状態を確認してください。'
+);
+
+}
+
+const incomplete =
+/\d[\d,]*,\s*(?:\(税込|円|$)/.test(text) ||
+/[¥￥]\s*\d[\d,]*,\d{0,2}(?![\d,])/.test(text) ||
+/\d[\d,]*,\d{0,2}\s*(?:円|\(税込|$)/.test(text) ||
+/\d[\d,]*\s*\(税込み?\)\s*$/.test(text);
+
+const prices = [];
+
+const normalized = raw.replace(
+/([\d,]+)\s*\(税込み?\)\s*円/g,
+'$1円(税込)'
+);
+
+normalized.split(/\n/).forEach(line=>{
+
+if(/税抜|税別|外税|本体価格|送料|定価|参考価格|ポイント|値引|割引/.test(line)){
+return;
+}
+
+const matches = line.matchAll(
+/[¥￥]\s*([\d,]+)|([\d,]+)\s*円/g
+);
+
+for(const match of matches){
+
+const token = match[1] || match[2];
+
+if(!/^(?:\d+|\d{1,3}(?:,\d{3})+)$/.test(token)){
+continue;
+}
+
+const price = Number(
+token.replace(/,/g,'')
+);
+
+if(Number.isSafeInteger(price) && price>0){
+prices.push(price);
+}
+
+}
+
+});
+
+const unique = [...new Set(prices)];
+
+if(incomplete){
+
+el('bulkCost').value = '';
+
+warnings.push(
+'価格表記が途中で切れている可能性があります。税込価格を手動で入力してください。'
+);
+
+}else if(unique.length === 1){
+
+el('bulkCost').value = unique[0];
+
+warnings.push(
+'商品名・型番と税込価格を確認してください。'
+);
+
+}else{
+
+el('bulkCost').value = '';
+
+warnings.push(
+unique.length>1
+? '複数の価格が検出されました。税込販売価格を確認してください。'
+: '税込価格を特定できません。手動で入力してください。'
+);
+
+}
+
+if(!el('bulkName').value.trim()){
+
+warnings.push(
+'商品名・型番を手動で入力してください。'
+);
+
+}
+
+el('bulkWarning').textContent =
+warnings.join('\n');
+
+el('bulkWarning').style.whiteSpace =
+'pre-line';
+
+};
+
+document.querySelector('header p').textContent =
+'iPhone版 v2.0.2';
+
+document.querySelector('main > p.note').textContent =
+'せどりスキャンPRO iPhone v2.0.2';
+
+})();
+</script>
+  <script>
+// v2.1 商品URL自動抽出
+(function(){
+
+const urlLabel = document.createElement('label');
+urlLabel.textContent = '商品URL';
+
+const urlInput = document.createElement('input');
+urlInput.id = 'bulkUrl';
+urlInput.type = 'url';
+urlInput.placeholder = '商品URLを自動抽出';
+
+const urlStatus = document.createElement('p');
+urlStatus.id = 'bulkUrlStatus';
+urlStatus.className = 'note';
+
+el('bulkName').after(
+urlLabel,urlInput,urlStatus
+);
+
+function validProductUrl(value){
+
+try{
+
+const url = new URL(value);
+
+if(
+url.protocol !== 'https:' ||
+url.hostname !== 'netmall.hardoff.co.jp' ||
+!/^\/product\/\d+\/?$/.test(url.pathname)
+){
+return '';
+}
+
+url.search = '';
+url.hash = '';
+
+return url.href.replace(/\/$/,'');
+
+}catch(e){
+
+return '';
+
+}
+
+}
+
+const oldAnalyze = el('bulkAnalyze').onclick;
+
+el('bulkAnalyze').onclick = function(){
+
+oldAnalyze.call(this);
+
+el('bulkUrl').value = '';
+el('bulkUrlStatus').textContent = '';
+
+const raw = el('bulkText').value.trim();
+
+if(!raw)return;
+
+const matches = raw.match(
+/https?:\/\/[^\s<>"'）】、]+/gi
+) || [];
+
+const urls = [...new Set(
+matches.map(validProductUrl).filter(Boolean)
+)];
+
+if(urls.length === 1){
+
+el('bulkUrl').value = urls[0];
+
+el('bulkUrlStatus').textContent =
+'商品URLを自動抽出しました。';
+
+}else if(urls.length > 1){
+
+el('bulkUrlStatus').textContent =
+'複数の商品URLがあります。正しいURLを入力してください。';
+
+}else{
+
+el('bulkUrlStatus').textContent =
+'商品URLが見つかりません。必要に応じて入力してください。';
+
+}
+
+};
+
+el('bulkApply').onclick = function(){
+
+const name = el('bulkName').value.trim();
+const cost = el('bulkCost').value.trim();
+const rawUrl = el('bulkUrl').value.trim();
+
+const url = rawUrl
+? validProductUrl(rawUrl)
+: '';
+
+if(!name){
+
+alert('商品名を確認してください');
+return;
+
+}
+
+if(
+!/^\d+$/.test(cost) ||
+!Number.isSafeInteger(Number(cost)) ||
+Number(cost)<=0
+){
+
+alert('税込仕入れ価格を確認してください');
+return;
+
+}
+
+if(rawUrl && !url){
+
+alert('オフモールの商品URLを確認してください');
+return;
+
+}
+
+if(editingId !== null){
+
+alert('登録商品の編集中です。編集を終了してから反映してください。');
+return;
+
+}
+
+if(!confirm(
+'商品名・税込価格・商品URLを反映しますか？\n現在の商品情報と相場入力が置き換わる場合があります。'
+))return;
+
+if(el('keyword').value !== name ||
+el('productUrl').value !== url){
+
+el('clearMarket').click();
+
+if(
+Array.from(
+document.querySelectorAll('#marketPrices input, #marketCompetition, #marketSold')
+).some(field=>field.value !== '')
+){
+
+alert('相場入力をクリアしてから反映してください');
+return;
+
+}
+
+el('price').value = '';
+el('buyship').value = '0';
+
+}
+
+const fields = {
+keyword:name,
+cost:cost,
+productUrl:url
+};
+
+Object.entries(fields).forEach(([id,value])=>{
+
+el(id).value = value;
+
+el(id).dispatchEvent(
+new Event('input',{bubbles:true})
+);
+
+el(id).dispatchEvent(
+new Event('change',{bubbles:true})
+);
+
+});
+
+saveData();
+calculate(true);
+el('judgeButton').click();
+
+alert('仕入れ情報に反映しました');
+
+el('keyword').scrollIntoView({
+behavior:'smooth',
+block:'center'
+});
+
+};
+
+document.querySelector('header p').textContent =
+'iPhone版 v2.1.0';
+
+document.querySelector('main > p.note').textContent =
+'せどりスキャンPRO iPhone v2.1.0';
+
+})();
+</script>
+  <script>
+// v2.1.1 解析精度改善
+(function(){
+
+const get = id => document.getElementById(id);
+
+const analyze = get('bulkAnalyze');
+const apply = get('bulkApply');
+
+const oldAnalyze = analyze.onclick;
+const oldApply = apply.onclick;
+
+let multipleUrls = false;
+
+analyze.onclick = function(){
+
+oldAnalyze.call(this);
+
+const raw = get('bulkText').value
+.normalize('NFKC');
+
+const lines = raw.split(/\r?\n/)
+.map(s=>s.trim())
+.filter(Boolean);
+
+const name = get('bulkName');
+
+const makers = [
+'BOSS','CANON','NIKON','SONY',
+'SHIMANO','DAIWA','CASIO',
+'OLYMPUS','FUJIFILM','PANASONIC',
+'MAXON','IBANEZ','ZOOM','MXR',
+'TAMRON','SIGMA','YAMAHA',
+'PENTAX','MSI','ASUS',
+'NINTENDO','SEGA','KORG',
+'ROLAND','FENDER','GIBSON',
+'バンダイ','バンダイナムコ'
+];
+
+const current = name.value.trim();
+
+if(makers.includes(current.toUpperCase())){
+
+const index = lines.findIndex(
+s=>s.toUpperCase()===current.toUpperCase()
+);
+
+if(index>=0 && lines[index+1]){
+
+const model = lines[index+1]
+.replace(/^(型番|モデル名|MODEL)\s*[:：]?\s*/i,'');
+
+if(
+model.length<=80 &&
+/[0-9]/.test(model) &&
+!/円|税込|税抜|送料|ランク|ジャンク|価格|https?:/i.test(model)
+){
+
+name.value = current+' '+model;
+
+}
+
+}
+
+}
+
+const ranks = [];
+
+lines.forEach(line=>{
+
+const match = line.match(
+/^(?:商品ランク|商品状態|状態|ランク)\s*[:：]?\s*([SABCD])\s*(?:ランク)?$/i
+) || line.match(
+/^([SABCD])\s*ランク$/i
+);
+
+if(match){
+
+ranks.push(match[1].toUpperCase());
+
+}
+
+});
+
+const uniqueRanks = [...new Set(ranks)];
+
+const section = name.closest('section');
+
+const conditionLabel = section
+? Array.from(section.querySelectorAll('label'))
+.find(label=>label.textContent.includes('商品状態'))
+: null;
+
+const condition = conditionLabel
+? (
+document.getElementById(conditionLabel.htmlFor)
+|| conditionLabel.nextElementSibling
+)
+: null;
+
+if(condition && 'value' in condition){
+
+if(uniqueRanks.length===1){
+
+const rank = uniqueRanks[0];
+
+condition.value = rank+'ランク';
+
+if(/ジャンク/.test(raw)){
+
+condition.value += '・ジャンク';
+
+}
+
+}else if(uniqueRanks.length>1){
+
+condition.value = '複数ランクあり・要確認';
+
+}
+
+}
+
+multipleUrls = get('bulkUrlStatus')
+.textContent.includes('複数');
+
+};
+
+apply.onclick = function(){
+
+if(
+multipleUrls &&
+!get('bulkUrl').value.trim()
+){
+
+alert(
+'複数の商品URLが検出されています。正しい商品URLを入力してください。'
+);
+
+return;
+
+}
+
+oldApply.call(this);
+
+};
+
+get('bulkText').addEventListener(
+'input',
+function(){
+
+multipleUrls = false;
+
+}
+);
+
+document.querySelector('header p')
+.textContent = 'iPhone版 v2.1.1';
+
+document.querySelector('main > p.note')
+.textContent =
+'せどりスキャンPRO iPhone v2.1.1';
+
+})();
+</script>
+  <script>
+// v2.2.0 送料自動抽出・再解析チェック
+(function(){
+
+const get = id => document.getElementById(id);
+
+const analyze = get('bulkAnalyze');
+const apply = get('bulkApply');
+const source = get('bulkText');
+
+const oldAnalyze = analyze.onclick;
+const oldApply = apply.onclick;
+
+let analyzedText = null;
+
+const label = document.createElement('label');
+label.textContent = '仕入れ送料（円）';
+
+const input = document.createElement('input');
+input.id = 'bulkBuyship';
+input.type = 'number';
+input.min = '0';
+input.step = '1';
+input.inputMode = 'numeric';
+input.placeholder = '送料不明・要確認';
+
+const status = document.createElement('p');
+status.id = 'bulkShippingStatus';
+status.className = 'note';
+
+get('bulkCost').after(label,input,status);
+
+analyze.onclick = function(){
+
+analyzedText = null;
+
+oldAnalyze.call(this);
+
+const raw = source.value.normalize('NFKC');
+
+input.value = '';
+status.textContent = '';
+
+if(!raw.trim())return;
+
+const amounts = [];
+
+const pattern =
+/(?:仕入れ送料|送料|配送料|配送費|送料別途)\s*[:：]?\s*(?:税込\s*)?([0-9][0-9,]*)\s*円/g;
+
+for(const match of raw.matchAll(pattern)){
+
+const amount = Number(
+match[1].replace(/,/g,'')
+);
+
+if(Number.isSafeInteger(amount)){
+
+amounts.push(amount);
+
+}
+
+}
+
+if(/送料無料|送料\s*[:：]?\s*無料/.test(raw)){
+
+amounts.push(0);
+
+}
+
+const unique = [...new Set(amounts)];
+
+const uncertain =
+/送料[^\n]*(?:地域|異な|変動|見積|着払|から|〜|～|税抜|別途必要)/.test(raw);
+
+if(unique.length>1 || uncertain){
+
+status.textContent =
+'送料が複数または不確定です。実際の送料を入力してください。';
+
+}else if(unique.length===1){
+
+input.value = unique[0];
+
+status.textContent = unique[0]===0
+? '送料無料を認識しました。'
+: '仕入れ送料を自動抽出しました。';
+
+}else{
+
+status.textContent =
+'送料が不明です。実際の送料を確認して入力してください。';
+
+}
+
+analyzedText = source.value;
+
+};
+
+source.addEventListener('input',function(){
+
+analyzedText = null;
+input.value = '';
+
+status.textContent =
+'文章が変更されました。再解析してください。';
+
+});
+
+apply.onclick = function(){
+
+if(
+analyzedText===null ||
+analyzedText!==source.value
+){
+
+alert('商品情報を再解析してください。');
+return;
+
+}
+
+const shipping = input.value.trim();
+
+if(
+!/^\d+$/.test(shipping) ||
+!Number.isSafeInteger(Number(shipping))
+){
+
+alert(
+'仕入れ送料を確認して入力してください。送料無料の場合は0を入力してください。'
+);
+
+return;
+
+}
+
+if(
+get('bulkUrlStatus').textContent.includes('複数') &&
+!get('bulkUrl').value.trim()
+){
+
+alert('正しい商品URLを入力してください。');
+return;
+
+}
+
+let applied = false;
+
+const keyword = get('keyword');
+
+const markApplied = function(){
+
+applied = true;
+
+};
+
+keyword.addEventListener(
+'input',markApplied
+);
+
+try{
+
+oldApply.call(this);
+
+}finally{
+
+keyword.removeEventListener(
+'input',markApplied
+);
+
+}
+
+if(!applied)return;
+
+get('buyship').value = shipping;
+
+get('buyship').dispatchEvent(
+new Event('input',{bubbles:true})
+);
+
+get('buyship').dispatchEvent(
+new Event('change',{bubbles:true})
+);
+
+saveData();
+calculate(true);
+get('judgeButton').click();
+
+};
+
+document.querySelector('header p')
+.textContent = 'iPhone版 v2.2.0';
+
+document.querySelector('main > p.note')
+.textContent =
+'せどりスキャンPRO iPhone v2.2.0';
+
+})();
+</script>
+  <script>
+// v2.3.0 商品状態の保存・一覧表示
+(function(){
+
+const label = document.createElement('label');
+
+label.textContent = '商品状態・ランク';
+label.htmlFor = 'productCondition';
+
+const input = document.createElement('input');
+
+input.id = 'productCondition';
+input.type = 'text';
+input.placeholder = '例：Bランク・動作確認済み';
+
+const warning = document.createElement('p');
+
+warning.id = 'conditionWarning';
+warning.className = 'note';
+warning.style.color = '#dc2626';
+warning.style.fontWeight = 'bold';
+
+el('keyword').after(label,input,warning);
+
+ids.push('productCondition');
+
+function refreshCondition(){
+
+const value = input.value.trim();
+
+if(/ジャンク|JUNK/i.test(value)){
+
+warning.textContent =
+'注意：ジャンク品です。動作状態や販売相場を確認してください。';
+
+}else if(/動作未確認|要確認/.test(value)){
+
+warning.textContent =
+'注意：商品の状態を確認してください。';
+
+}else{
+
+warning.textContent = '';
+
+}
+
+}
+
+input.addEventListener('input',function(){
+
+refreshCondition();
+saveData();
+
+});
+
+input.addEventListener('change',function(){
+
+refreshCondition();
+saveData();
+
+});
+
+try{
+
+const data = JSON.parse(
+localStorage.getItem(storageKey)||'{}'
+);
+
+input.value =
+typeof data.productCondition === 'string'
+? data.productCondition
+: '';
+
+}catch(e){
+
+input.value = '';
+
+}
+
+let lastName = el('keyword').value;
+let lastUrl = el('productUrl').value;
+
+window.syncResearchCondition = function(){
+  lastName = el('keyword').value;
+  lastUrl = el('productUrl').value;
+  refreshCondition();
+};
+
+function clearChangedCondition(){
+
+const name = el('keyword').value;
+const url = el('productUrl').value;
+
+if(name!==lastName || url!==lastUrl){
+
+input.value = '';
+
+lastName = name;
+lastUrl = url;
+
+refreshCondition();
+saveData();
+
+}
+
+}
+
+el('keyword').addEventListener(
+'input',clearChangedCondition
+);
+
+el('productUrl').addEventListener(
+'input',clearChangedCondition
+);
+
+const oldApply = el('bulkApply').onclick;
+
+el('bulkApply').onclick = function(){
+
+let applied = false;
+
+const markApplied = function(){
+
+applied = true;
+
+};
+
+el('keyword').addEventListener(
+'input',markApplied
+);
+
+try{
+
+oldApply.call(this);
+
+}finally{
+
+el('keyword').removeEventListener(
+'input',markApplied
+);
+
+}
+
+if(!applied)return;
+
+input.value =
+el('bulkCondition').value.trim();
+
+lastName = el('keyword').value;
+lastUrl = el('productUrl').value;
+
+refreshCondition();
+saveData();
+
+};
+
+const oldClear = clearForm;
+
+clearForm = function(){
+
+input.value = '';
+
+oldClear();
+
+lastName = el('keyword').value;
+lastUrl = el('productUrl').value;
+
+refreshCondition();
+saveData();
+
+};
+
+const oldEdit = editProduct;
+
+editProduct = function(id){
+
+const p = products.find(
+item=>item.id===id
+);
+
+if(!p)return;
+
+const oldConfirm = window.confirm;
+
+let cancelled = false;
+
+window.confirm = function(message){
+
+const result = oldConfirm.call(
+window,message
+);
+
+if(!result)cancelled = true;
+
+return result;
+
+};
+
+try{
+
+oldEdit(id);
+
+}finally{
+
+window.confirm = oldConfirm;
+
+}
+
+if(cancelled)return;
+
+if(editingId===id){
+
+input.value =
+typeof p.data.productCondition==='string'
+? p.data.productCondition
+: '';
+
+lastName = el('keyword').value;
+lastUrl = el('productUrl').value;
+
+refreshCondition();
+saveData();
+
+input.scrollIntoView({
+behavior:'smooth',
+block:'center'
+});
+
+}
+
+};
+
+const oldMakeButton = makeButton;
+
+makeButton = function(text,className,action){
+
+const button = oldMakeButton(
+text,className,action
+);
+
+if(text==='編集'){
+
+button.dataset.conditionEdit = '1';
+
+}
+
+return button;
+
+};
+
+const oldRender = renderList;
+
+renderList = function(){
+
+oldRender();
+
+const cards = Array.from(
+el('productList').querySelectorAll('.item')
+);
+
+const originalProducts = products;
+
+const all = originalProducts.map(p=>{
+
+const c = getCalculation(p.data);
+
+const readCount = value=>{
+
+const raw = String(value??'').trim();
+
+if(!/^\d+$/.test(raw))return null;
+
+const n = Number(raw);
+
+return Number.isSafeInteger(n)?n:null;
+
+};
+
+const active = readCount(
+p.market?.marketCompetition
+);
+
+const sold = readCount(
+p.market?.marketSold
+);
+
+const ratio =
+active===null||sold===null
+?null:sold/Math.max(1,active);
+
+let order = 0;
+
+if(c && c.profit<c.target){
+
+order = 1;
+
+}else if(c && ratio!==null){
+
+order =
+c.profit>=5000 && ratio>=1 ? 4 :
+c.profit>=2000 && ratio>=1 ? 3 : 2;
+
+}
+
+return {...p,calc:c,order};
+
+}).filter(p=>p.calc);
+
+const filter = el('filter').value;
+const sort = el('sort').value;
+
+const list = all.filter(p=>{
+
+if(filter==='2000')
+return p.calc.profit>=2000;
+
+if(filter==='target')
+return p.calc.profit>=p.calc.target;
+
+if(filter==='sa')
+return p.order>=3;
+
+if(filter==='s')
+return p.order===4;
+
+if(filter==='unknown')
+return p.order===0;
+
+return true;
+
+});
+
+list.sort((a,b)=>{
+
+if(sort==='rank')
+return b.order-a.order
+||b.calc.profit-a.calc.profit;
+
+if(sort==='margin')
+return b.calc.margin-a.calc.margin;
+
+if(sort==='new')
+return b.created-a.created;
+
+if(sort==='cost')
+return a.calc.totalCost-b.calc.totalCost;
+
+return b.calc.profit-a.calc.profit;
+
+});
+
+if(cards.length!==list.length)return;
+
+cards.forEach((card,index)=>{
+
+const p = list[index];
+
+const condition =
+typeof p.data.productCondition==='string'
+?p.data.productCondition.trim()
+:'';
+
+const row = makeText(
+'p',
+'商品状態：'+(condition||'未入力')
+);
+
+row.style.fontWeight = 'bold';
+
+row.style.color =
+/ジャンク|JUNK/i.test(condition)
+?'#dc2626'
+:condition?'#172033':'#64748b';
+
+card.querySelector('h3').after(row);
+
+if(/ジャンク|JUNK/i.test(condition)){
+
+const caution = makeText(
+'p',
+'⚠ ジャンク品・動作状態要確認'
+);
+
+caution.style.color = '#dc2626';
+caution.style.fontWeight = 'bold';
+
+row.after(caution);
+
+}
+
+});
+
+};
+
+refreshCondition();
+renderList();
+
+document.querySelector('header p')
+.textContent = 'iPhone版 v2.3.0';
+
+document.querySelector('main > p.note')
+.textContent =
+'せどりスキャンPRO iPhone v2.3.0';
+
+})();
+</script>
+  <script>
+// v2.3.1 商品名抽出の精度改善
+(function(){
+
+const analyze = el('bulkAnalyze');
+const oldAnalyze = analyze.onclick;
+
+analyze.onclick = function(){
+
+oldAnalyze.call(this);
+
+const field = el('bulkName');
+
+field.value = field.value
+.normalize('NFKC')
+.replace(
+/\s*(?:商品状態|商品ランク|商品コンディション|動作状態|状態|ランク|仕入れ送料|送料|配送料|配送費|付属品)\s*[:：].*$/i,
+''
+)
+.replace(
+/\s+[SABCD]\s*(?:ランク|RANK).*$/i,
+''
+)
+.replace(/\s+/g,' ')
+.trim();
+
+if(!field.value){
+
+el('bulkWarning').textContent +=
+'\n商品名・型番を手動で入力してください。';
+
+}
+
+};
+
+document.querySelector('header p')
+.textContent = 'iPhone版 v2.8.0';
+
+document.querySelector('main > p.note')
+.textContent =
+'せどりスキャンPRO iPhone v2.8.0';
+
+})();
+</script>
+  
+<script>
+/* v2.4.0 重複登録防止機能 */
+(function(){
+
+  function normalizeName(value){
+    return String(value || "")
+      .normalize("NFKC")
+      .toLowerCase()
+      .replace(/[\s\-‐‑–—−・_]/g,"");
+  }
+
+  const originalRegister = registerProduct;
+
+  registerProduct = function(){
+
+    const name = normalizeName(el("keyword").value);
+    const cost = Number(el("cost").value);
+
+    if(name){
+
+      const matches = products.filter(function(p){
+        return p.id !== editingId &&
+          normalizeName(p.data.keyword) === name;
+      });
+
+      if(matches.length > 0){
+
+        const details = matches.map(function(p){
+          return p.data.keyword + " / " +
+            Number(p.data.cost).toLocaleString("ja-JP") +
+            "円";
+        }).join("\n");
+
+        const samePrice = matches.some(function(p){
+          return Number(p.data.cost) === cost;
+        });
+
+        const message =
+          (samePrice
+            ? "⚠ 重複登録の可能性があります。"
+            : "⚠ 同じ商品名が登録されています。") +
+          "\n\n登録済み商品：\n" + details +
+          "\n\n別の商品として登録・更新しますか？";
+
+        if(!confirm(message)) return;
+      }
+    }
+
+    return originalRegister.apply(this,arguments);
+  };
+
+})();
+</script>
+
+<script>
+/* v2.5.0 販売中検索機能 */
+(function(){
+
+  const buttons = Array.from(
+    document.querySelectorAll("button")
+  );
+
+  const mercari = buttons.find(b =>
+    b.textContent.trim() === "メルカリ 販売中検索"
+  );
+
+  const flea = buttons.find(b =>
+    b.textContent.trim() === "Yahoo!フリマ 売り切れ検索"
+  );
+
+  if(!mercari || !flea) return;
+
+  const area = document.createElement("div");
+  area.style.marginTop = "12px";
+  area.style.marginBottom = "16px";
+
+  const heading = document.createElement("h3");
+  heading.textContent = "販売中・競合リサーチ";
+  heading.style.fontSize = "16px";
+
+  area.appendChild(heading);
+  flea.after(area);
+
+  area.appendChild(mercari);
+
+  function addSearchButton(label,color,url){
+
+    const button = document.createElement("button");
+
+    button.type = "button";
+    button.textContent = label;
+    button.style.width = "100%";
+    button.style.background = color;
+    button.style.color = "#ffffff";
+    button.style.marginTop = "8px";
+    button.style.padding = "15px";
+    button.style.border = "none";
+    button.style.borderRadius = "10px";
+    button.style.fontSize = "16px";
+    button.style.fontWeight = "bold";
+
+    button.onclick = function(){
+
+      const keyword = el("keyword").value.trim();
+
+      if(!keyword){
+        alert("商品名・型番を入力してください。");
+        return;
+      }
+
+      window.open(
+        url + encodeURIComponent(keyword),
+        "_blank"
+      );
+
+    };
+
+    area.appendChild(button);
+  }
+
+  addSearchButton(
+    "ヤフオク 出品中検索",
+    "#bd902e",
+    "https://auctions.yahoo.co.jp/search/search?p="
+  );
+
+  addSearchButton(
+    "Yahoo!フリマ 販売中検索",
+    "#315be0",
+    "https://paypayfleamarket.yahoo.co.jp/search/"
+  );
+
+})();
+</script>
+
+<script>
+/* v2.5.1 検索条件の改善 */
+(function(){
+
+  const buttons = Array.from(
+    document.querySelectorAll("button")
+  );
+
+  function updateSearch(label,createUrl){
+
+    const button = buttons.find(b =>
+      b.textContent.trim() === label
+    );
+
+    if(!button) return;
+
+    button.onclick = function(){
+
+      const keyword = el("keyword").value.trim();
+
+      if(!keyword){
+        alert("商品名・型番を入力してください。");
+        return;
+      }
+
+      window.open(
+        createUrl(encodeURIComponent(keyword)),
+        "_blank"
+      );
+
+    };
+  }
+
+  updateSearch(
+    "メルカリ 売り切れ検索",
+    keyword =>
+      "https://jp.mercari.com/search?keyword=" +
+      keyword + "&status=sold_out"
+  );
+
+  updateSearch(
+    "Yahoo!フリマ 販売中検索",
+    keyword =>
+      "https://paypayfleamarket.yahoo.co.jp/search/" +
+      keyword + "?open=1"
+  );
+
+})();
+</script>
+
+<script>
+(function(){
+
+const panel = document.createElement('div');
+
+panel.style.cssText =
+'background:#f1f5f9;padding:14px;border-radius:12px;margin:16px 0;';
+
+panel.innerHTML = `
+<h3 style="margin:0 0 10px">検索URLコピー</h3>
+<p style="font-size:13px;color:#64748b">
+アプリで検索条件が反映されない場合は、
+URLをコピーしてSafariのアドレス欄に貼り付けてください。
+</p>
+<div id="searchCopyButtons"></div>
+<p id="searchCopyStatus" style="font-size:13px;color:#15803d"></p>
+`;
+
+const keyword = document.getElementById('keyword');
+
+if(!keyword) return;
+
+const section = keyword.closest('section');
+
+if(!section) return;
+
+section.appendChild(panel);
+
+const searches = [
+{
+name:'メルカリ 売り切れURL',
+color:'#dc4844',
+url:q=>'https://jp.mercari.com/search?keyword='+q+'&status=sold_out'
+},
+{
+name:'メルカリ 販売中URL',
+color:'#dc4844',
+url:q=>'https://jp.mercari.com/search?keyword='+q+'&status=on_sale'
+},
+{
+name:'ヤフオク 落札相場URL',
+color:'#b88a26',
+url:q=>'https://auctions.yahoo.co.jp/closedsearch/closedsearch?p='+q
+},
+{
+name:'ヤフオク 出品中URL',
+color:'#b88a26',
+url:q=>'https://auctions.yahoo.co.jp/search/search?p='+q
+},
+
+{
+name:'Yahoo!フリマ 売り切れURL',
+color:'#315be0',
+url:q=>'https://paypayfleamarket.yahoo.co.jp/search/'+q+'?sold=1&withSpeller=0'
+},
+
+  {
+ 
+name:'Yahoo!フリマ 販売中URL',
+color:'#315be0',
+url:q=>'https://paypayfleamarket.yahoo.co.jp/search/'+q+'?open=1'
+}
+];
+
+searches.forEach(item=>{
+
+const button = document.createElement('button');
+
+button.type = 'button';
+
+button.textContent = item.name+'をコピー';
+
+button.style.cssText =
+'width:100%;padding:14px;margin:5px 0;border:0;border-radius:9px;color:white;font-size:15px;font-weight:bold;background:'+item.color;
+
+button.onclick = async function(){
+
+const name = keyword.value.trim();
+
+if(!name){
+alert('商品名・型番を入力してください。');
+return;
+}
+
+const url = item.url(encodeURIComponent(name));
+
+try{
+
+await navigator.clipboard.writeText(url);
+
+document.getElementById('searchCopyStatus').textContent =
+item.name+'をコピーしました。';
+
+alert('URLをコピーしました。Safariのアドレス欄に貼り付けてください。');
+
+}catch(e){
+
+window.prompt('以下のURLをコピーしてください。',url);
+
+}
+
+};
+
+document.getElementById('searchCopyButtons').appendChild(button);
+
+});
+
+})();
+</script>
+
+<script>
+(function(){
+
+const panel = document.createElement('section');
+
+panel.id = 'marketBulkPanel';
+
+panel.innerHTML = `
+<h2>相場価格の一括取り込み</h2>
+
+<p style="font-size:13px;color:#64748b">
+売り切れ商品の価格をまとめて入力してください。
+</p>
+<label for="marketBulkSite">取り込み元の販売サイト</label>
+<select id="marketBulkSite" style="width:100%;padding:12px;margin-bottom:12px;border:1px solid #cbd5e1;border-radius:8px;font-size:16px">
+<option value="">販売サイトを選択</option>
+<option value="mercari">メルカリ</option>
+<option value="yahoo">ヤフオク</option>
+<option value="flea">ヤフーフリマ</option>
+</select>
+<textarea id="marketBulkText"
+placeholder="12,800円&#10;13,500円&#10;11,000円"
+style="width:100%;min-height:140px;padding:12px;border:1px solid #cbd5e1;border-radius:8px;font-size:16px"></textarea>
+
+<button type="button" id="marketBulkPaste"
+style="width:100%;margin-top:8px;background:#64748b;color:white;padding:12px;border:0;border-radius:8px">
+クリップボードから貼り付け
+</button>
+
+<button type="button" id="marketBulkAnalyze"
+style="width:100%;margin-top:8px;background:#2563eb;color:white;padding:12px;border:0;border-radius:8px">
+価格を一括抽出
+</button>
+
+<div id="marketBulkResult"
+style="margin-top:12px;padding:12px;background:#f1f5f9;border-radius:8px;white-space:pre-line;line-height:1.8">
+まだ価格を抽出していません。
+</div>
+<div id="marketSiteCompare" style="margin-top:16px;padding:12px;background:#f1f5f9;border-radius:8px">
+
+<h3 style="margin:0 0 12px;font-size:16px">3サイト相場比較</h3>
+
+<table style="width:100%;border-collapse:collapse;font-size:13px;text-align:center">
+
+<tr style="background:#e2e8f0">
+<th style="padding:8px">販売サイト</th>
+<th>中央値</th>
+<th>件数</th>
+<th>予想利益</th>
+<th>仕入れ上限</th>
+</tr>
+
+<tr>
+<td style="padding:10px 0">メルカリ</td>
+<td id="compareMercariMedian">未調査</td>
+<td id="compareMercariCount">－</td>
+<td id="compareMercariProfit">－</td>
+<td id="compareMercariMaxCost">－</td>
+</tr>
+
+<tr>
+<td style="padding:10px 0">ヤフオク</td>
+<td id="compareYahooMedian">未調査</td>
+<td id="compareYahooCount">－</td>
+<td id="compareYahooProfit">－</td>
+<td id="compareYahooMaxCost">－</td>
+</tr>
+
+<tr>
+<td style="padding:10px 0">ヤフーフリマ</td>
+<td id="compareFleaMedian">未調査</td>
+<td id="compareFleaCount">－</td>
+<td id="compareFleaProfit">－</td>
+<td id="compareFleaMaxCost">－</td>
+</tr>
+
+</table>
+<div id="recommendedSiteBox" style="margin:12px 0;padding:14px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px">
+  <div style="font-size:13px;font-weight:bold;color:#475569">おすすめ販売サイト（利益優先）</div>
+  <div id="recommendedSiteName" style="font-size:20px;font-weight:bold;margin-top:6px">未判定</div>
+  <div id="recommendedSiteProfit" style="font-size:16px;color:#15803d;margin-top:6px"></div>
+  <div id="recommendedSiteMaxCost" style="font-size:14px;margin-top:4px"></div>
+  <div id="recommendedSiteNote" style="font-size:12px;color:#64748b;margin-top:4px"></div>
+</div>
+<button type="button" id="marketCompareReset" style="background:#dc2626;color:white;margin-top:12px;">
+相場比較をリセット
+</button>
+</div>
+`;
+
+const main = document.querySelector('main');
+
+if(!main) return;
+
+main.appendChild(panel);
+  
+window.updateSiteProfits = function(){
+
+  const costInput = document.getElementById('cost');
+  const cost = Number(costInput.value);
+  const buyship = Number(document.getElementById('buyship').value);
+  const shipping = Number(document.getElementById('shipping').value);
+const targetInput = document.getElementById('target');
+const target = Number(targetInput.value);
+const targetValid = targetInput.value.trim() !== '' && Number.isFinite(target) && target >= 0;
+  const sites = [
+    {key:'mercari',suffix:'Mercari',fee:10,name:'メルカリ'},
+{key:'yahoo',suffix:'Yahoo',fee:10,name:'ヤフオク'},
+{key:'flea',suffix:'Flea',fee:5,name:'ヤフーフリマ'}
+  ];
+const siteResults = [];
+  sites.forEach(function(site){
+
+    const cell = document.getElementById(
+      'compare' + site.suffix + 'Profit'
+    );
+
+    const stats = (window.marketSiteStats || {})[site.key];
+const maxCell = document.getElementById(
+  'compare' + site.suffix + 'MaxCost'
+);
+
+if(maxCell){
+  if(!stats || !targetValid){
+    maxCell.textContent = '－';
+    maxCell.style.color = '';
+  }else{
+    const salePrice = Number(stats.median);
+    const saleFee = Math.floor(salePrice * site.fee / 100);
+    const maxCost = salePrice - saleFee - buyship - shipping - target;
+
+    maxCell.textContent = maxCost >= 0
+      ? maxCost.toLocaleString('ja-JP') + '円'
+      : '仕入れ不可';
+
+    maxCell.style.color = maxCost >= 0 ? '#15803d' : '#dc2626';
+  }
+}
+    if(!cell) return;
+
+    if(!stats || costInput.value.trim() === ''){
+      cell.textContent = '－';
+      cell.style.color = '';
+      return;
+    }
+
+    const price = Number(stats.median);
+    const fee = Math.floor(price * site.fee / 100);
+    const profit = price - fee - cost - buyship - shipping;
+    siteResults.push({
+  name: site.name,
+  profit: profit,
+  maxCost: targetValid
+    ? price - fee - buyship - shipping - target
+    : null
+});
+
+    cell.textContent = profit.toLocaleString('ja-JP') + '円';
+    cell.style.color = profit >= 0 ? '#15803d' : '#dc2626';
+
+  });
+siteResults.sort(function(a,b){
+  return b.profit - a.profit;
+});
+
+const bestSite = siteResults[0];
+const secondSite = siteResults[1];
+  const recName = document.getElementById('recommendedSiteName');
+const recProfit = document.getElementById('recommendedSiteProfit');
+const recMaxCost = document.getElementById('recommendedSiteMaxCost');
+const recNote = document.getElementById('recommendedSiteNote');
+
+recName.textContent = '未判定';
+recProfit.textContent = '';
+recMaxCost.textContent = '';
+recNote.textContent = '';
+recProfit.style.color = '#15803d';
+  if(!bestSite){
+  recNote.textContent = '相場と仕入れ価格を入力してください';
+  return;
+}
+
+recName.textContent = bestSite.name;
+recProfit.textContent = '予想利益：' + bestSite.profit.toLocaleString('ja-JP') + '円';
+
+recProfit.style.color = bestSite.profit >= 0
+  ? '#15803d'
+  : '#dc2626';
+
+recMaxCost.textContent = '仕入れ上限：' + (
+  bestSite.maxCost === null
+    ? '－'
+    : bestSite.maxCost >= 0
+      ? bestSite.maxCost.toLocaleString('ja-JP') + '円'
+      : '仕入れ不可'
+);
+  const notes = [];
+
+if(secondSite){
+  const diff = bestSite.profit - secondSite.profit;
+  if(diff === 0){
+    recName.textContent = siteResults
+      .filter(s => s.profit === bestSite.profit)
+      .map(s => s.name).join('・');
+    notes.push('予想利益が同額です');
+  }else{
+    notes.push(secondSite.name + 'より' + diff.toLocaleString('ja-JP') + '円利益が高い');
+  }
+}
+
+if(bestSite.profit < 0){
+  recName.textContent = 'おすすめなし（全調査サイト赤字）';
+  notes.push('仕入れ注意');
+}else if(targetValid && bestSite.profit < target){
+  notes.push('目標利益未達成');
+}
+
+if(siteResults.length < 3){
+  notes.push(siteResults.length + '/3サイト調査済み・暫定判定');
+}
+
+recNote.textContent = notes.join(' ／ ');
+};
+
+['cost','buyship','shipping','target'].forEach(function(id){
+  document.getElementById(id).addEventListener(
+    'input', window.updateSiteProfits
+  );
+});
+
+window.restoreSiteStats = function(data){
+  window.marketSiteStats = JSON.parse(
+    JSON.stringify(data || {})
+  );
+
+ const siteField = document.getElementById('marketBulkSite');
+if(!window.marketSiteStats[siteField.value]){
+  siteField.value = ['mercari','yahoo','flea'].find(site => window.marketSiteStats[site]) || '';
+}
+const restoredSite = siteField.value;
+const restoredStats = window.marketSiteStats[restoredSite];
+
+const savedPrices = restoredStats && Array.isArray(restoredStats.prices)
+  ? restoredStats.prices
+  : [];
+
+for(let i=1;i<=10;i++){
+  const field = document.getElementById('marketPrice'+i);
+  if(field){
+    field.value = savedPrices[i-1] ?? '';
+  }
+}
+
+
+window.bulkMarketMedian =
+  restoredStats && restoredStats.source !== 'manual'
+    ? restoredStats.median
+    : null;
+
+
+document.getElementById('marketPrice1').dispatchEvent(new Event('input',{bubbles:true}));
+
+  const bulkText = document.getElementById('marketBulkText');
+  bulkText.value = '';
+  delete bulkText.dataset.lastBulkSignature;
+
+  document.getElementById('marketBulkResult').textContent = '';
+
+  const siteMap = {
+    mercari: 'Mercari',
+    yahoo: 'Yahoo',
+    flea: 'Flea'
+  };
+
+  Object.keys(siteMap).forEach(function(site){
+    const stats = window.marketSiteStats[site];
+    const suffix = siteMap[site];
+
+    document.getElementById('compare'+suffix+'Median').textContent =
+      stats ? stats.median.toLocaleString('ja-JP')+'円' : '未調査';
+
+    document.getElementById('compare'+suffix+'Count').textContent =
+      stats ? stats.count+'件' : '－';
+  });
+
+  if(!saveSiteStats()) return false;
+  window.updateSiteProfits();
+};
+
+document.getElementById('marketCompareReset').onclick = function(){
+  if(!confirm('3サイトの相場比較をリセットしますか？')) return;
+
+  const previousSiteStats = window.marketSiteStats;
+window.marketSiteStats = {};
+
+if(!saveSiteStats()){
+  window.marketSiteStats = previousSiteStats;
+  alert('サイト別相場を安全に保存できないため、リセットを中止しました。');
+  return;
+}
+delete document.getElementById('marketBulkText').dataset.lastBulkSignature;
+  ['Mercari','Yahoo','Flea'].forEach(function(site){
+    document.getElementById('compare'+site+'Median').textContent = '未調査';
+    document.getElementById('compare'+site+'Count').textContent = '－';
+  });
+  
+window.updateSiteProfits();
+
+};
+const input = document.getElementById('marketBulkText');
+const result = document.getElementById('marketBulkResult');
+
+document.getElementById('marketBulkPaste').onclick = async function(){
+
+try{
+
+input.value = await navigator.clipboard.readText();
+
+result.textContent = '貼り付け完了。価格を一括抽出してください。';
+
+}catch(e){
+
+alert('入力欄を長押しして貼り付けてください。');
+
+}
+
+};
+
+input.addEventListener('input',function(){
+
+result.textContent = '入力内容が変更されました。再抽出してください。';
+
+});
+try {
+const currentSiteStatsSnapshot =
+  localStorage.getItem('sedori_market_site_stats');
+
+window.marketSiteStats = JSON.parse(
+  currentSiteStatsSnapshot || '{}'
+) || {};
+
+siteStatsSavedSnapshot = currentSiteStatsSnapshot;
+siteStatsDataReady = true;
+  
+
+  const restoreSiteMap = {
+    mercari: 'Mercari',
+    yahoo: 'Yahoo',
+    flea: 'Flea'
+  };
+
+  Object.keys(restoreSiteMap).forEach(function(site){
+    const stats = window.marketSiteStats[site];
+    const suffix = restoreSiteMap[site];
+
+    if(stats){
+      document.getElementById('compare'+suffix+'Median').textContent =
+        stats.median.toLocaleString('ja-JP')+'円';
+
+      document.getElementById('compare'+suffix+'Count').textContent =
+        stats.count+'件';
+    }
+  });
+  
+const siteField = document.getElementById('marketBulkSite');
+
+if(!siteField.value){
+  siteField.value = ['mercari','yahoo','flea'].find(site =>
+    Array.isArray(window.marketSiteStats[site]?.prices) &&
+    window.marketSiteStats[site].prices.length > 0
+  ) || '';
+}
+
+const restoredSite = siteField.value;
+const restoredStats = window.marketSiteStats[restoredSite];
+
+if(restoredStats && Array.isArray(restoredStats.prices)){
+  for(let i=1;i<=10;i++){
+    const field = document.getElementById('marketPrice'+i);
+    if(field){
+      field.value = restoredStats.prices[i-1] ?? '';
+    }
+  }
+
+ 
+window.bulkMarketMedian =
+  restoredStats.source !== 'manual'
+    ? restoredStats.median
+    : null;
+
+  document.getElementById('marketPrice1').dispatchEvent(new Event('input',{bubbles:true}));
+}
+
+window.updateSiteProfits();
+
+} catch(e) {
+  siteStatsDataReady = false;
+  console.warn('相場比較の復元に失敗しました', e);
+}
+  document.getElementById('marketBulkSite').addEventListener('change', function(){
+  const stats = (window.marketSiteStats || {})[this.value];
+  const savedPrices = stats && Array.isArray(stats.prices)
+    ? stats.prices
+    : [];
+
+  for(let i=1;i<=10;i++){
+    const field = document.getElementById('marketPrice'+i);
+    if(field){
+      field.value = savedPrices[i-1] ?? '';
+    }
+  }
+
+window.bulkMarketMedian =
+  stats && stats.source !== 'manual'
+    ? stats.median
+    : null;
+
+document.getElementById('marketPrice1').dispatchEvent(new Event('input',{bubbles:true}));
+
+  delete input.dataset.lastBulkSignature;
+  input.value = '';
+  result.textContent = '販売サイトを切り替えました。';
+});
+document.getElementById('marketBulkAnalyze').onclick = function(){
+const selectedSite = document.getElementById('marketBulkSite').value;
+if (!selectedSite) {
+  alert('取り込み元の販売サイトを選択してください。');
+  return;
+}
+
+let text = input.value.normalize('NFKC');
+
+if (/のサムネイル\s+売り切れ/.test(text)) {
+  text = text.split('他のサイトの関連広告')[0];
+
+  const items = Array.from(
+  text.matchAll(/^([^\r\n]+?)のサムネイル[ \t]+売り切れ\s*\n\s*SOLD\s*\n\s*¥\s*([\d,]+)[ \t]*\r?$/gm),
+  m => ({
+    name: m[1].trim(),
+    price: Number(m[2].replace(/,/g, ''))
+  })
+);
+
+const modelInput = prompt(
+  '調査する型番を入力してください',
+  window.getActiveResearchModel()
+);
+
+if (modelInput === null) return;
+
+const model = modelInput.normalize('NFKC').trim().toUpperCase();
+
+if (!model) {
+  alert('型番を入力してください。');
+  return;
+}
+
+const escapedModel = model.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+const modelPattern = new RegExp(
+  '(?:^|[^A-Z0-9])' + escapedModel + '(?![A-Z0-9-])'
+);
+
+const filteredItems = items.filter(item => {
+  const name = item.name.toUpperCase();
+
+  const excludePattern = /MOD|KEELEY|WEED|改造|加工|変更|セット|まとめ売り|ジャンク|動作未確認|動作不良|故障|部品取り|現状品/;
+
+  return modelPattern.test(name)
+    && !excludePattern.test(name);
+});
+
+text = filteredItems.map(item => item.price).join('\n');
+}
+if (!text.split(/\r?\n/).filter(line => line.trim()).every(line => /^(?:(?:売り切れ|売却済み|SOLD(?:\s+OUT)?|落札価格)\s*[:：]?\s*)?(?:[¥￥]\s*)?[\d,]+\s*円?$/i.test(line.trim())) && (/^落札[ \t]*\r?$/m.test(text) || /^[^\r\n]+\r?\n[ \t]*[\d,]+円[ \t]*$/m.test(text) || /^[^\r\n]+\r?\n[ \t]*[¥￥]\s*[\d,]+[ \t]*$/m.test(text))) {
+  const modelInput = prompt(
+  '抽出する型番を入力してください',
+  window.getActiveResearchModel()
+);
+  if (modelInput === null) return;
+
+  const model = modelInput.normalize('NFKC').trim().toUpperCase();
+
+  if (!model) {
+    alert('型番を入力してください。');
+    return;
+  }
+
+  const escapedModel = model.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+  const modelPattern = new RegExp(
+    '(?:^|[^A-Z0-9])' + escapedModel + '(?![A-Z0-9])'
+  );
+
+  const excludePattern = /MOD|KEELEY|WEED|改造|加工|変更|セット|まとめ売り|ジャンク|動作未確認|通電未確認|動作不良|故障|部品取り|現状品|ミニチュア|時計|50周年|50TH|B50A|モディファイ|難あり/;
+  const items = Array.from(
+    text.matchAll(/^([^\r\n]+?)[ \t]*\r?\n(?:[ \t]*\r?\n)*(?:[ \t]*(?:落札|売り切れ|売却済み|SOLD(?:[ \t]+OUT)?)[ \t]*\r?\n)*[ \t]*(?:(?:売り切れ|売却済み|SOLD(?:[ \t]+OUT)?|落札価格)[ \t]*[:：]?[ \t]*)?(?:[¥￥][ \t]*([\d,]+)[ \t]*円?|([\d,]+)[ \t]*円)[ \t]*\r?$/gim),
+    m => ({
+      name: m[1].trim().toUpperCase(),
+      price: (m[2] || m[3]).replace(/,/g, '')
+    })
+  );
+
+  text = items.filter(item =>
+    modelPattern.test(item.name) &&
+    !excludePattern.test(item.name)
+  ).map(item => item.price).join('\n');
+}
+const prices = [];
+
+text.split(/\r?\n/).forEach(line=>{
+
+const match = line.trim().match(/^(?:(?:売り切れ|売却済み|SOLD(?:\s+OUT)?|落札価格)\s*[:：]?\s*)?(?:[¥￥]\s*)?([0-9][0-9,]*)\s*円?$/i);
+
+if(!match) return;
+
+const price = Number(match[1].replace(/,/g,''));
+
+if(Number.isSafeInteger(price) && price > 0){
+
+prices.push(price);
+
+}
+
+});
+
+if(prices.length === 0){
+
+result.textContent = '価格を抽出できませんでした。1行に1件ずつ価格を入力してください。';
+
+return;
+
+}
+
+const sorted = [...prices].sort((a,b)=>a-b);
+
+const count = sorted.length;
+
+const average = Math.round(
+sorted.reduce((a,b)=>a+b,0)/count
+);
+
+const median = count%2
+? sorted[Math.floor(count/2)]
+: Math.round(
+(sorted[count/2-1]+sorted[count/2])/2
+);
+
+const yen = n=>n.toLocaleString('ja-JP')+'円';
+
+result.textContent =
+'抽出件数：'+count+'件\n'+
+'平均価格：'+yen(average)+'\n'+
+'中央値：'+yen(median)+'\n'+
+'最低価格：'+yen(sorted[0])+'\n'+
+'最高価格：'+yen(sorted[count-1])+'\n\n'+
+'抽出した価格：\n'+prices.map(yen).join(' / ');
+  const bulkSignature = JSON.stringify([selectedSite, prices]);
+const bulkFields = Array.from(
+  {length:10},
+  (_,i)=>document.getElementById('marketPrice'+(i+1))
+).filter(Boolean);
+
+const savedSignatures = JSON.parse(
+  input.dataset.lastBulkSignature || '{}'
+);
+
+if(savedSignatures[selectedSite]===bulkSignature &&
+  bulkFields.some(field=>field.value.trim()!=='')){
+  result.textContent += '\n\n同じ価格一覧は取り込み済みです。';
+  return;
+}
+if(bulkFields.some(field=>field.value.trim()!=='')){
+  if(!confirm('入力済みの成約価格を今回抽出した価格に置き換えますか？')){
+    const previousStats = (window.marketSiteStats || {})[selectedSite];
+
+window.bulkMarketMedian =
+  previousStats && previousStats.source !== 'manual'
+    ? previousStats.median
+    : null;
+
+    result.textContent = '価格の置き換えをキャンセルしました。';
+    return;
+  }
+}
+
+const appliedCount = Math.min(prices.length,bulkFields.length);
+
+bulkFields.forEach(function(field,i){
+  field.value = i < appliedCount ? String(prices[i]) : '';
+  field.dataset.previousValue = field.value;
+});
+window.bulkMarketMedian = median;
+window.marketSiteStats = window.marketSiteStats || {};
+
+window.marketSiteStats[selectedSite] = {
+  median: median,
+  count: prices.length,
+  prices: [...prices],
+  source: 'bulk'
+};
+
+if(!saveSiteStats()) return;
+ document.getElementById('marketPrice1').dispatchEvent(new Event('input',{bubbles:true})); 
+window.updateSiteProfits();
+
+  const compareSiteMap = {
+  mercari: 'Mercari',
+  yahoo: 'Yahoo',
+  flea: 'Flea'
+};
+
+Object.keys(compareSiteMap).forEach(function(site){
+  const stats = window.marketSiteStats[site];
+  const suffix = compareSiteMap[site];
+
+  if(stats){
+    document.getElementById('compare'+suffix+'Median').textContent =
+      stats.median.toLocaleString('ja-JP')+'円';
+
+    document.getElementById('compare'+suffix+'Count').textContent =
+      stats.count+'件';
+  }
+});
+const siteSignatures = JSON.parse(
+  input.dataset.lastBulkSignature || '{}'
+);
+siteSignatures[selectedSite] = bulkSignature;
+input.dataset.lastBulkSignature = JSON.stringify(siteSignatures);
+
+const remainingCount = prices.length-appliedCount;
+
+result.textContent += '\n\n【相場入力欄への自動反映】';
+result.textContent += '\n反映件数：'+appliedCount+'件';
+result.textContent += '\n未反映件数：'+remainingCount+'件';
+
+if(remainingCount>0){
+  result.textContent += '\n入力欄には最大10件まで反映します。';
+  result.textContent += '\n相場比較表には抽出した全件を使用します。';
+}
+
+result.textContent += '\n今回抽出した価格で入力欄を更新しました。';
+};
+
+})();
+</script>
+
+<!-- v2.7.0 複数商品一括取り込み -->
+<section id="multiImportPanel">
+  <h2>複数商品一括取り込み</h2>
+
+  <p style="font-size:13px;color:#64748b;">
+    オフモールの商品一覧からコピーした文章を貼り付けてください。
+  </p>
+
+  <textarea id="multiImportText"
+    rows="8"
+    placeholder="複数商品の文章をここに貼り付け"
+    style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font-size:16px;">
+  </textarea>
+
+  <label for="multiImportMin">最低仕入れ価格（円）</label>
+
+  <input id="multiImportMin"
+    type="number"
+    min="0"
+    value="10000">
+
+  <button id="multiImportAnalyze"
+    type="button"
+    style="background:#2563eb;color:white;width:100%;margin-top:10px;">
+    複数商品を一括解析
+  </button>
+
+  <div id="multiImportResult"
+    style="margin-top:15px;">
+  </div>
+</section>
+
+<script>
+(function(){
+  const panel = document.getElementById('multiImportPanel');
+  const main = document.querySelector('main');
+
+  if(panel && main){
+    main.appendChild(panel);
+  }
+})();
+</script>
+
+<!-- 複数商品抽出プログラム -->
+<script>
+(function(){
+
+  const input = document.getElementById('multiImportText');
+  const minInput = document.getElementById('multiImportMin');
+  const button = document.getElementById('multiImportAnalyze');
+  const result = document.getElementById('multiImportResult');
+
+  if(!input || !minInput || !button || !result) return;
+const queueStorageKey = 'sedori_iphone_multi_queue_v27';
+  const queuePanel = document.createElement('div');
+
+queuePanel.id = 'multiQueuePanel';
+
+queuePanel.style.cssText =
+  'margin-top:20px;padding-top:16px;border-top:2px solid #e2e8f0;';
+
+result.after(queuePanel);
+  function loadMultiQueue(){
+  try{
+    const saved = JSON.parse(
+      localStorage.getItem(queueStorageKey) || '[]'
+    );
+    return Array.isArray(saved) ? saved : [];
+  }catch(error){
+    return [];
+  }
+}
+ function saveMultiQueue(queue){
+  try{
+    const currentSnapshot = localStorage.getItem(
+      queueStorageKey
+    );
+
+    if(currentSnapshot !== multiQueueSavedSnapshot){
+      alert(
+        '別のタブでデータが更新されています。上書きを防止するため保存を中止しました。'
+      );
+      return false;
+    }
+
+    const nextSnapshot = JSON.stringify(queue);
+
+    localStorage.setItem(
+      queueStorageKey,
+      nextSnapshot
+    );
+
+    multiQueueSavedSnapshot = nextSnapshot;
+
+    return true;
+  }catch(error){
+    alert('未調査商品の保存に失敗しました。');
+    return false;
+  }
+}
+let multiQueue = loadMultiQueue();
+
+let multiQueueSavedSnapshot = localStorage.getItem(
+  queueStorageKey
+);
+
+let activeResearchIndex = null;
+
+function autoSaveActiveResearch(){
+  if(activeResearchIndex === null) return true;
+
+  const index = activeResearchIndex;
+  const item = multiQueue[index];
+
+  if(!item) return false;
+
+  const expectedName = [
+    item.brand,
+    item.model || item.name
+  ].filter(Boolean).join(' ');
+
+  if(
+    el('keyword').value.trim() !== expectedName ||
+    Number(el('cost').value) !== Number(item.price)
+  ){
+    alert('商品情報が一致しないため、自動保存を中止しました。');
+    return false;
+  }
+
+  const nextQueue = multiQueue.map(function(product, i){
+    if(i !== index) return product;
+
+    return {
+      ...product,
+      research: {
+        ...product.research,
+        data: getData(),
+        marketSiteStats: JSON.parse(
+          JSON.stringify(window.marketSiteStats || {})
+        ),
+        savedAt: new Date().toISOString()
+      }
+    };
+  });
+
+  if(!saveMultiQueue(nextQueue)) return false;
+
+  multiQueue = nextQueue;
+  return true;
+}
+
+try {
+  const savedIndex = localStorage.getItem(
+    'sedori_active_research_index'
+  );
+
+  if(savedIndex !== null && savedIndex !== ''){
+    const index = Number(savedIndex);
+
+    if(Number.isInteger(index) &&
+       index >= 0 &&
+       index < multiQueue.length){
+      activeResearchIndex = index;
+    }
+  }
+}catch(e){
+  activeResearchIndex = null;
+}
+window.getActiveResearchModel = function(){
+  if(activeResearchIndex === null) return '';
+
+  const item = multiQueue[activeResearchIndex];
+
+  if(!item) return '';
+
+  return String(item.model || '').trim();
+};
+
+let multiQueueFilter = 'all';
+let multiQueueSort = 'default';
+function getQueueProfit(item){
+  
+
+  const research = item.research;
+
+  if(!research || !research.data) return null;
+
+  const data = research.data;
+  const stats = research.marketSiteStats || {};
+
+  const sites = [
+    {key:'mercari',name:'メルカリ',fee:10},
+    {key:'yahoo',name:'ヤフオク',fee:10},
+    {key:'flea',name:'ヤフーフリマ',fee:5}
+  ];
+
+  const results = [];
+
+  sites.forEach(function(site){
+
+    const price = Number(stats[site.key]?.median);
+
+    if(!Number.isFinite(price) || price <= 0) return;
+
+    const fee = Math.floor(price * site.fee / 100);
+
+    const profit = price - fee
+      - Number(data.cost)
+      - Number(data.buyship || 0)
+      - Number(data.shipping ?? 750);
+
+    if(!Number.isFinite(profit)) return;
+
+    results.push({
+      name: site.name,
+      profit: profit
+    });
+
+  });
+
+  results.sort(function(a,b){
+    return b.profit - a.profit;
+  });
+
+  return results[0] || null;
+
+}
+  function renderMultiQueue(){
+
+  queuePanel.textContent = '';
+
+  const heading = document.createElement('h2');
+
+  heading.textContent =
+  '一括リサーチ商品一覧（全' + multiQueue.length + '件）';
+
+  queuePanel.appendChild(heading);
+
+const totalCount = multiQueue.length;
+
+const researchedCount = multiQueue.filter(function(item){
+  return item.status === '調査済み';
+}).length;
+
+const unresearchedCount = totalCount - researchedCount;
+
+const queueProgressPercent = totalCount
+  ? Math.round(researchedCount / totalCount * 100)
+  : 0;
+
+const queueProgressBox = document.createElement('div');
+
+queueProgressBox.style.cssText =
+  'padding:12px;margin-bottom:12px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;';
+
+queueProgressBox.innerHTML = `
+  <div style="display:flex;justify-content:space-between;font-weight:bold;margin-bottom:8px;">
+    <span>リサーチ進捗</span>
+    <span style="color:#15803d;">${queueProgressPercent}%</span>
+  </div>
+
+  <progress value="${queueProgressPercent}" max="100"
+    style="width:100%;height:14px;accent-color:#16a34a;">
+  </progress>
+
+  <div style="display:flex;justify-content:space-between;text-align:center;margin-top:10px;font-size:13px;">
+    <div>全商品<br><strong>${totalCount}件</strong></div>
+    <div>調査済み<br><strong style="color:#15803d;">${researchedCount}件</strong></div>
+    <div>未調査<br><strong>${unresearchedCount}件</strong></div>
+  </div>
+`;
+
+queuePanel.appendChild(queueProgressBox);
+
+const deleteAllButton = document.createElement('button');
+deleteAllButton.type = 'button';
+deleteAllButton.textContent = '一括リサーチ商品を全件削除する';
+deleteAllButton.style.cssText =
+  'width:100%;padding:12px;margin-bottom:12px;background:#dc2626;color:white;border:none;border-radius:8px;font-size:14px;font-weight:bold;';
+    deleteAllButton.disabled = multiQueue.length === 0;
+
+deleteAllButton.addEventListener('click', function(){
+  if(activeResearchIndex !== null){
+    alert('リサーチ中は一括削除できません。先に調査結果を保存してください。');
+    return;
+  }
+
+  if(multiQueue.length === 0) return;
+
+  if(!confirm(
+    '一括リサーチ商品' + multiQueue.length + '件をすべて削除しますか？\n保存済みの調査結果も削除されます。'
+  )) return;
+
+  if(!confirm(
+    '本当に全件削除しますか？\nこの操作は取り消せません。'
+  )) return;
+
+  if(!saveMultiQueue([])) return;
+
+    multiQueue = [];
+  activeResearchIndex = null;
+
+  localStorage.removeItem(
+    'sedori_active_research_index'
+  );
+
+  multiQueueFilter = 'all';
+  multiQueueSort = 'default';
+
+  renderMultiQueue();
+
+  alert('一括リサーチ商品をすべて削除しました。');
+});
+queuePanel.appendChild(deleteAllButton);
+    const filterSelect = document.createElement('select');
+
+filterSelect.innerHTML = `
+  <option value="all">全商品</option>
+  <option value="unresearched">未調査のみ</option>
+  <option value="researched">調査済みのみ</option>
+  <option value="profit">利益2,000円以上</option>
+`;
+
+filterSelect.style.cssText =
+  'width:100%;padding:12px;margin-bottom:12px;border:1px solid #cbd5e1;border-radius:8px;font-size:16px;';
+
+filterSelect.value = multiQueueFilter;
+
+filterSelect.addEventListener('change', function(){
+  multiQueueFilter = filterSelect.value;
+  renderMultiQueue();
+});
+
+queuePanel.appendChild(filterSelect);
+    const sortSelect = document.createElement('select');
+
+sortSelect.innerHTML = `
+  <option value="default">登録順</option>
+  <option value="profit">利益が高い順</option>
+  <option value="cost">仕入れ価格が安い順</option>
+`;
+
+sortSelect.style.cssText =
+  'width:100%;padding:12px;margin-bottom:12px;border:1px solid #cbd5e1;border-radius:8px;font-size:16px;';
+
+sortSelect.value = multiQueueSort;
+
+sortSelect.addEventListener('change', function(){
+  multiQueueSort = sortSelect.value;
+  renderMultiQueue();
+});
+
+queuePanel.appendChild(sortSelect);
+    const displayCount = document.createElement('div');
+
+displayCount.style.cssText =
+  'font-size:13px;color:#64748b;margin-bottom:12px;';
+
+queuePanel.appendChild(displayCount);
+    
+
+let visibleCount = 0;
+if(multiQueue.length === 0){
+  displayCount.textContent = '全0件中 0件を表示';
+
+  const empty = document.createElement('p');
+
+  empty.style.color = '#64748b';
+
+  empty.textContent = '未調査商品はありません。';
+
+  queuePanel.appendChild(empty);
+
+  return;
+
+}
+const sortedQueue = multiQueue.map(function(item, index){
+  return {
+    item: item,
+    index: index,
+    profit: getQueueProfit(item)
+  };
+});
+
+if(multiQueueSort === 'profit'){
+  sortedQueue.sort(function(a, b){
+    if(!a.profit && !b.profit) return a.index - b.index;
+    if(!a.profit) return 1;
+    if(!b.profit) return -1;
+    return b.profit.profit - a.profit.profit || a.index - b.index;
+  });
+}
+
+if(multiQueueSort === 'cost'){
+  sortedQueue.sort(function(a, b){
+    return Number(a.item.price) - Number(b.item.price) || a.index - b.index;
+  });
+}
+
+sortedQueue.forEach(function(entry){
+  const item = entry.item;
+  const index = entry.index;
+if(multiQueueFilter === 'unresearched' &&
+   item.status === '調査済み') return;
+
+if(multiQueueFilter === 'researched' &&
+   item.status !== '調査済み') return;
+
+if(multiQueueFilter === 'profit'){
+  const result = getQueueProfit(item);
+
+  if(!result || result.profit < 2000) return;
+}
+  visibleCount++;
+  const card = document.createElement('div');
+
+  card.style.cssText =
+    'border:1px solid #cbd5e1;border-radius:10px;padding:14px;margin-bottom:10px;background:white;';
+
+  const title = document.createElement('div');
+
+  title.style.cssText =
+    'font-size:16px;font-weight:bold;margin-bottom:8px;';
+
+  const parts = [
+    item.brand,
+    item.name,
+    item.model
+  ].filter(Boolean);
+
+  title.textContent =
+    (index + 1) + '. ' +
+    [...new Set(parts)].join(' ');
+
+  const details = document.createElement('div');
+
+  details.style.cssText =
+    'font-size:14px;color:#64748b;line-height:1.8;white-space:pre-wrap;';
+
+  details.textContent = [
+    '仕入れ価格：' + item.price.toLocaleString('ja-JP') + '円',
+    '商品ランク：' + (item.rank || '不明'),
+    '調査状況：' + (
+  activeResearchIndex === index
+    ? 'リサーチ中'
+    : (item.status || '未調査')
+)
+  ].join('\n');
+
+  card.appendChild(title);
+  card.appendChild(details);
+  const queueProfit = getQueueProfit(item);
+
+const profitBox = document.createElement('div');
+
+profitBox.style.cssText =
+  'margin-top:10px;padding:12px;background:#f8fafc;border-radius:8px;white-space:pre-line;font-size:14px;font-weight:bold;';
+
+if(queueProfit){
+
+  const target = Number(item.research.data.target || 2000);
+
+  const profit = queueProfit.profit;
+
+  const siteName = profit > 0
+    ? queueProfit.name
+    : 'なし';
+
+  const judgment = profit < 0
+    ? '赤字・仕入れ注意'
+    : profit >= target
+      ? '目標利益達成'
+      : '目標利益未達成';
+
+  profitBox.style.color = profit >= target
+    ? '#16a34a'
+    : profit < 0
+      ? '#dc2626'
+      : '#d97706';
+
+  profitBox.textContent =
+    'おすすめ販売サイト：' + siteName + '\n' +
+    '予想利益：' + profit.toLocaleString('ja-JP') + '円\n' +
+    judgment;
+
+}else{
+
+  profitBox.style.color = '#64748b';
+  profitBox.textContent = '予想利益：未算出';
+
+}
+
+card.appendChild(profitBox);
+  const researchButton = document.createElement('button');
+
+researchButton.type = 'button';
+
+researchButton.textContent = 'この商品をリサーチする';
+researchButton.dataset.bulkIndex = String(index);
+
+researchButton.style.cssText =
+  'width:100%;margin-top:12px;padding:12px;background:#2563eb;color:white;border:none;border-radius:8px;font-size:14px;font-weight:bold;';
+
+
+  researchButton.addEventListener('click', function(){
+
+  const researchName = [
+    item.brand,
+    item.model || item.name
+  ].filter(Boolean).join(' ');
+
+if(!confirm(
+  activeResearchIndex !== null
+    ? '現在のリサーチ内容を自動保存して、この商品のリサーチを開始しますか？'
+    : '現在の入力内容をリセットして、この商品のリサーチを開始しますか？'
+)) return;
+
+if(!saveData()){
+  alert('入力内容を安全に保存できないため、商品切り替えを中止しました。');
+  return;
+}
+
+if(!autoSaveActiveResearch()) return;
+
+
+clearForm();
+
+if(typeof window.restoreSiteStats === 'function'){
+  window.restoreSiteStats({});
+}
+
+activeResearchIndex = index;
+
+localStorage.setItem(
+  'sedori_active_research_index',
+  String(activeResearchIndex)
+);
+
+el('keyword').value = researchName;
+  el('cost').value = item.price;
+  el('productUrl').value = item.url || '';
+  el('buyship').value = item.shipping || 0;
+
+ if(item.research && item.research.data){
+
+  Object.entries(item.research.data).forEach(function([key, value]){
+    const field = document.getElementById(key);
+    if(ids.includes(key) && field){
+      field.value = value;
+    }
+  });
+
+}
+
+// Keep queue identity authoritative, even for older saved research.
+el('keyword').value = researchName;
+el('cost').value = item.price;
+if(!el('productCondition').value.trim() && item.rank){
+  el('productCondition').value = item.rank + 'ランク';
+}
+if(typeof window.syncResearchCondition === 'function') window.syncResearchCondition();
+if(typeof window.restoreSiteStats === 'function'){
+  window.restoreSiteStats(item.research?.marketSiteStats || {});
+}
+calculate(true);
+
+saveData();
+
+renderMultiQueue();
+document.getElementById('bulkResearchNav').style.display = 'block';
+document.getElementById('bulkResearchPosition').textContent =
+  'リサーチ中：' + (index + 1) + ' / ' + multiQueue.length + '件';
+const completedCount = multiQueue.filter(function(product){
+  return product.status === '調査済み';
+}).length;
+
+const progressPercent = multiQueue.length
+  ? Math.round(completedCount / multiQueue.length * 100)
+  : 0;
+
+document.getElementById('bulkResearchProgress').textContent =
+  '調査完了：' + completedCount + ' / ' + multiQueue.length + '件（' + progressPercent + '%）';
+
+document.getElementById('bulkResearchProgressBar').value = progressPercent;
+document.getElementById('bulkPrevBtn').disabled = index === 0;
+document.getElementById('bulkNextBtn').disabled = index >= multiQueue.length - 1;
+document.getElementById('bulkPrevBtn').style.opacity = index === 0 ? '0.4' : '1';
+document.getElementById('bulkNextBtn').style.opacity = index >= multiQueue.length - 1 ? '0.4' : '1';
+function moveBulkResearch(targetIndex){
+  if(activeResearchIndex !== index) return;
+  if(targetIndex < 0 || targetIndex >= multiQueue.length) return;
+
+    let targetButton = document.querySelector(
+    'button[data-bulk-index="' + targetIndex + '"]'
+  );
+
+  if(!targetButton){
+    multiQueueFilter = 'all';
+    renderMultiQueue();
+
+    targetButton = document.querySelector(
+      'button[data-bulk-index="' + targetIndex + '"]'
+    );
+  }
+
+  if(!targetButton){
+    alert('対象商品を表示できませんでした。');
+    return;
+  }
+  targetButton.click();
+}
+
+document.getElementById('bulkPrevBtn').onclick = function(){
+  moveBulkResearch(index - 1);
+};
+
+document.getElementById('bulkNextBtn').onclick = function(){
+  moveBulkResearch(index + 1);
+};
+document.getElementById('bulkSaveNextBtn').onclick = function(){
+  if(activeResearchIndex !== index) return;
+
+  const saveButton = document.querySelector(
+    'button[data-bulk-save-index="' + index + '"]'
+  );
+
+  if(!saveButton){
+    alert('保存ボタンが見つかりません。');
+    return;
+  }
+
+  saveButton.click();
+
+  if(activeResearchIndex !== null) return;
+
+    let nextIndex = multiQueue.findIndex(function(product,i){
+    return i > index && product.status !== '調査済み';
+  });
+
+  if(nextIndex === -1){
+    nextIndex = multiQueue.findIndex(function(product){
+      return product.status !== '調査済み';
+    });
+  }
+
+  if(nextIndex === -1){
+    document.getElementById('bulkResearchNav').style.display = 'none';
+    alert('すべての商品のリサーチが完了しました。');
+    return;
+  }
+  let nextButton = document.querySelector(
+  'button[data-bulk-index="' + nextIndex + '"]'
+);
+
+if(!nextButton){
+  multiQueueFilter = 'all';
+  renderMultiQueue();
+
+  nextButton = document.querySelector(
+    'button[data-bulk-index="' + nextIndex + '"]'
+  );
+}
+
+if(!nextButton){
+  alert('保存しましたが、次の商品を表示できませんでした。');
+  return;
+}
+
+nextButton.click();
+};
+  
+el('keyword').scrollIntoView({
+    behavior: 'smooth',
+    block: 'center'
+  });
+
+});
+card.appendChild(researchButton);
+
+const saveResearchButton = document.createElement('button');
+
+saveResearchButton.type = 'button';
+saveResearchButton.dataset.bulkSaveIndex = String(index);
+saveResearchButton.textContent = '調査結果を保存する';
+
+saveResearchButton.style.cssText =
+  'width:100%;margin-top:8px;padding:12px;background:#16a34a;color:white;border:none;border-radius:8px;font-size:14px;font-weight:bold;';
+
+
+saveResearchButton.addEventListener('click', function(){
+
+  if(activeResearchIndex !== index){
+    alert('この商品はリサーチ中ではありません。');
+    return;
+  }
+
+  const expectedName = [
+  item.brand,
+  item.model || item.name
+].filter(Boolean).join(' ');
+
+if(
+  el('keyword').value.trim() !== expectedName ||
+  Number(el('cost').value) !== Number(item.price)
+){
+  alert('商品名または仕入れ価格が変更されています。再度リサーチを開始してください。');
+  return;
+}
+
+const researchStats = JSON.parse(
+  JSON.stringify(window.marketSiteStats || {})
+);
+
+const hasMarket = ['mercari', 'yahoo', 'flea'].some(function(site){
+  return Number(researchStats[site]?.median) > 0;
+});
+
+if(!hasMarket){
+  alert('成約相場を1サイト以上調査してください。');
+  return;
+}
+
+const nextQueue = multiQueue.map(function(product, i){
+  if(i !== index) return product;
+
+  return {
+    ...product,
+    status: '調査済み',
+    research: {
+      data: getData(),
+      marketSiteStats: researchStats,
+      savedAt: new Date().toISOString()
+    }
+  };
+});
+
+if(!saveMultiQueue(nextQueue)) return;
+
+multiQueue = nextQueue;
+activeResearchIndex = null;
+
+localStorage.removeItem(
+  'sedori_active_research_index'
+);
+
+document.getElementById('bulkResearchNav').style.display = 'none';
+renderMultiQueue();
+
+alert('調査結果を保存しました。');
+
+});
+
+card.appendChild(saveResearchButton);
+const deleteButton = document.createElement('button');
+deleteButton.type = 'button';
+deleteButton.textContent = 'この商品を削除する';
+deleteButton.style.cssText =
+  'width:100%;margin-top:8px;padding:12px;background:#dc2626;color:white;border:none;border-radius:8px;font-size:14px;font-weight:bold;';
+deleteButton.addEventListener('click', function(){
+  if(activeResearchIndex !== null){
+    alert('リサーチ中は商品を削除できません。先に調査結果を保存してください。');
+    return;
+  }
+
+  const deleteName = [
+    item.brand,
+    item.model || item.name
+  ].filter(Boolean).join(' ');
+
+  if(!confirm(
+    deleteName + 'を削除しますか？\n保存済みの調査結果も削除されます。'
+  )) return;
+
+  const nextQueue = multiQueue.filter(function(product, i){
+    return i !== index;
+  });
+
+  if(!saveMultiQueue(nextQueue)) return;
+
+    multiQueue = nextQueue;
+
+  activeResearchIndex = null;
+
+  localStorage.removeItem(
+    'sedori_active_research_index'
+  );
+
+  renderMultiQueue();
+
+  alert('商品を削除しました。');
+});
+card.appendChild(deleteButton);
+
+queuePanel.appendChild(card);
+
+});
+    displayCount.textContent =
+  '全' + multiQueue.length + '件中 ' +
+  visibleCount + '件を表示';
+
+if(visibleCount === 0){
+
+  const noMatch = document.createElement('p');
+
+  noMatch.style.cssText =
+    'color:#64748b;text-align:center;padding:16px;';
+
+  noMatch.textContent =
+    '条件に一致する商品がありません。';
+
+  queuePanel.appendChild(noMatch);
+
+}
+}
+  renderMultiQueue();
+  button.addEventListener('click', function(){
+
+    const lines = input.value
+      .split(/\r?\n/)
+      .map(v => v.trim())
+      .filter(Boolean);
+
+    const items = [];
+    let start = 0;
+    let skipped = 0;
+
+    for(let i = 0; i < lines.length; i++){
+
+      if(!/^[\d,]+円$/.test(lines[i])) continue;
+
+      const block = lines.slice(start, i);
+      start = i + 1;
+
+      const price = Number(
+        lines[i].replace(/[円,]/g, '')
+      );
+
+      const mark = block.lastIndexOf('プライスダウン');
+
+      if(mark < 3){
+        skipped++;
+        continue;
+      }
+
+      const rank = (block[mark + 1] || '').toUpperCase();
+
+      const header = block.findIndex(v => v.includes('|'));
+
+      if(header < 0 || mark - header < 3){
+        skipped++;
+        continue;
+      }
+
+      const brand = block[header + 1] || '';
+      const name = block[header + 2] || '';
+
+      const model = block
+        .slice(header + 3, mark)
+        .filter(v => v !== '-')
+        .join(' ');
+
+      items.push({
+        brand: brand,
+        name: name,
+        model: model,
+        price: price,
+        rank: rank,
+        url: '',
+        shipping: null
+      });
+
+    }
+
+    const minPrice = Math.max(0, Number(minInput.value) || 0);
+
+    const filtered = items.filter(
+      item => item.price >= minPrice
+    );
+    const duplicateKeys = new Set();
+    let duplicateCount = 0;
+
+    filtered.forEach(function(item){
+
+      const key = JSON.stringify([
+        item.brand,
+        item.name,
+        item.model,
+        item.price,
+        item.rank
+      ]);
+
+      item.isDuplicate = duplicateKeys.has(key);
+
+      if(item.isDuplicate){
+        duplicateCount++;
+      }else{
+        duplicateKeys.add(key);
+      }
+
+    });
+    const queueKeys = new Set(
+  multiQueue.map(item => JSON.stringify([
+    item.brand,
+    item.name,
+    item.model,
+    item.price,
+    item.rank
+  ]))
+);
+
+const nextQueue = [...multiQueue];
+let addedCount = 0;
+
+filtered.forEach(function(item){
+  const key = JSON.stringify([
+    item.brand,
+    item.name,
+    item.model,
+    item.price,
+    item.rank
+  ]);
+
+  if(!queueKeys.has(key)){
+    nextQueue.push({
+      ...item,
+      status: '未調査'
+    });
+    queueKeys.add(key);
+    addedCount++;
+  }
+});
+
+if(addedCount > 0){
+  if(saveMultiQueue(nextQueue)){
+    multiQueue = nextQueue;
+    renderMultiQueue();
+  }else{
+    addedCount = 0;
+  }
+}
+    result.textContent = '';
+    result.style.whiteSpace = 'normal';
+    result.style.overflowWrap = 'anywhere';
+    result.style.fontSize = '14px';
+
+    const summary = document.createElement('div');
+
+    summary.style.cssText =
+      'background:#f1f5f9;padding:14px;border-radius:10px;margin-bottom:15px;white-space:pre-wrap;line-height:1.8;';
+
+    summary.textContent = [
+      '【一括解析結果】',
+      '取得商品数：' + items.length + '件',
+      '価格条件達成：' + filtered.length + '件',
+      '価格条件未達：' + (items.length - filtered.length) + '件',
+    '解析対象外：' + skipped + '件',
+'重複候補：' + duplicateCount + '件',
+'新規保存：' + addedCount + '件',
+'保存済み商品数：' + multiQueue.length + '件'
+    ].join('\n');
+
+    result.appendChild(summary);
+
+    if(filtered.length === 0){
+
+      const message = document.createElement('p');
+
+      message.style.color = '#64748b';
+
+      message.textContent = input.value.trim()
+        ? '条件に一致する商品がありません。'
+        : '商品一覧の文章を貼り付けてください。';
+
+      result.appendChild(message);
+
+    }
+
+    filtered.forEach(function(item, index){
+
+      const card = document.createElement('div');
+
+      card.style.cssText =
+        'border:1px solid #cbd5e1;border-radius:12px;padding:14px;margin-bottom:12px;background:#ffffff;';
+
+      const title = document.createElement('div');
+
+      title.style.cssText =
+        'font-size:16px;font-weight:bold;color:#172033;margin-bottom:8px;';
+
+      const parts = [item.brand, item.name, item.model]
+        .filter(Boolean);
+
+      title.textContent = (index + 1) + '. ' +
+        [...new Set(parts)].join(' ');
+
+      const status = document.createElement('span');
+
+      status.style.cssText =
+        'display:inline-block;background:#e2e8f0;color:#475569;padding:4px 9px;border-radius:6px;font-size:12px;margin-bottom:8px;';
+
+  status.textContent = '未調査';
+
+if(item.isDuplicate){
+  status.textContent = '未調査 ／ 重複候補';
+  status.style.background = '#fef3c7';
+  status.style.color = '#92400e';
+}
+      const price = document.createElement('div');
+
+      price.style.cssText =
+        'font-size:23px;font-weight:bold;color:#172033;margin:5px 0 8px;';
+
+      price.textContent =
+        item.price.toLocaleString('ja-JP') + '円';
+
+      const details = document.createElement('div');
+
+      details.style.cssText =
+        'font-size:13px;color:#64748b;white-space:pre-wrap;line-height:1.8;';
+
+      details.textContent = [
+        'メーカー：' + item.brand,
+        '商品名：' + item.name,
+        '型番：' + (item.model || 'なし'),
+        '商品ランク：' + item.rank,
+        '仕入れ送料：未取得',
+        '商品URL：未取得'
+      ].join('\n');
+
+      card.appendChild(title);
+      card.appendChild(status);
+      card.appendChild(price);
+      card.appendChild(details);
+
+      result.appendChild(card);
+
+    });
+
+
+  });
+
+})();
+</script>
+<div class="scroll-nav">
+  <button type="button"
+    aria-label="一番上へ移動"
+    onclick="window.scrollTo({top:0,behavior:'smooth'})">
+    ↑
+  </button>
+
+  <button type="button"
+    aria-label="一番下へ移動"
+    onclick="window.scrollTo({top:document.documentElement.scrollHeight,behavior:'smooth'})">
+    ↓
+  </button>
+</div>
+</body>
+</html>
