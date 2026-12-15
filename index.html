@@ -673,6 +673,43 @@ loadSearch();
 loadProducts();
 calculate(true);
 renderList();
+  let siteStatsSavedSnapshot = null;
+let siteStatsDataReady = false;
+function saveSiteStats(){
+  try{
+    if(!siteStatsDataReady){
+      el('marketStatus').textContent =
+        'サイト別相場の読み込みに失敗したため保存を中止しました。';
+      return false;
+    }
+
+    const currentSnapshot =
+      localStorage.getItem('sedori_market_site_stats');
+
+    if(currentSnapshot !== siteStatsSavedSnapshot){
+      el('marketStatus').textContent =
+        '別のタブでサイト別相場が更新されています。上書きを防止するため保存を中止しました。';
+      return false;
+    }
+
+    const nextSnapshot =
+      JSON.stringify(window.marketSiteStats || {});
+
+    localStorage.setItem(
+      'sedori_market_site_stats',
+      nextSnapshot
+    );
+
+    siteStatsSavedSnapshot = nextSnapshot;
+    return true;
+
+  }catch(e){
+    el('marketStatus').textContent =
+      'サイト別相場の保存に失敗しました。';
+    return false;
+  }
+}
+
 // v1.5 成約相場リサーチ
 (function(){
 const panel=document.createElement('div');
@@ -777,8 +814,7 @@ root.append(row);
 }
 let marketSavedSnapshot = null;
 let marketDataReady = false;
-  let siteStatsSavedSnapshot = null;
-let siteStatsDataReady = false;
+
 function saveMarket(){
 try{
 if(!marketDataReady){
@@ -810,40 +846,6 @@ return true;
 el('marketStatus').textContent='保存に失敗しました';
 return false;
 }
-}
-function saveSiteStats(){
-  try{
-    if(!siteStatsDataReady){
-      el('marketStatus').textContent =
-        'サイト別相場の読み込みに失敗したため保存を中止しました。';
-      return false;
-    }
-
-    const currentSnapshot =
-      localStorage.getItem('sedori_market_site_stats');
-
-    if(currentSnapshot !== siteStatsSavedSnapshot){
-      el('marketStatus').textContent =
-        '別のタブでサイト別相場が更新されています。上書きを防止するため保存を中止しました。';
-      return false;
-    }
-
-    const nextSnapshot =
-      JSON.stringify(window.marketSiteStats || {});
-
-    localStorage.setItem(
-      'sedori_market_site_stats',
-      nextSnapshot
-    );
-
-    siteStatsSavedSnapshot = nextSnapshot;
-    return true;
-
-  }catch(e){
-    el('marketStatus').textContent =
-      'サイト別相場の保存に失敗しました。';
-    return false;
-  }
 }
 function loadMarket(){
 marketDataReady = false;
@@ -1056,6 +1058,7 @@ clearMarket();
 };
 
 let lastKeyword=el('keyword').value;
+window.syncResearchKeyword = function(){ lastKeyword=el('keyword').value; };
 
 el('keyword').addEventListener('input',()=>{
 if(lastKeyword!==el('keyword').value){
@@ -3630,6 +3633,12 @@ input.value = '';
 let lastName = el('keyword').value;
 let lastUrl = el('productUrl').value;
 
+window.syncResearchCondition = function(){
+  lastName = el('keyword').value;
+  lastUrl = el('productUrl').value;
+  refreshCondition();
+};
+
 function clearChangedCondition(){
 
 const name = el('keyword').value;
@@ -4523,7 +4532,11 @@ window.restoreSiteStats = function(data){
     JSON.stringify(data || {})
   );
 
- const restoredSite = document.getElementById('marketBulkSite').value;
+ const siteField = document.getElementById('marketBulkSite');
+if(!window.marketSiteStats[siteField.value]){
+  siteField.value = ['mercari','yahoo','flea'].find(site => window.marketSiteStats[site]) || '';
+}
+const restoredSite = siteField.value;
 const restoredStats = window.marketSiteStats[restoredSite];
 
 const savedPrices = restoredStats && Array.isArray(restoredStats.prices)
@@ -5437,6 +5450,8 @@ researchButton.style.cssText =
 
   researchButton.addEventListener('click', function(){
 
+  let stage = '確認前';
+  try {
   const researchName = [
     item.brand,
     item.model || item.name
@@ -5444,57 +5459,46 @@ researchButton.style.cssText =
 
 if(!confirm(
   activeResearchIndex !== null
-    ? '現在のリサーチ内容を自動保存して、この商品のリサーチを開始しますか？'
-    : '現在の入力内容をリセットして、この商品のリサーチを開始しますか？'
+    ? '現在のリサーチ内容を自動保存して、この商品のリサーチを開始しますか？［診断486］'
+    : '現在の入力内容をリセットして、この商品のリサーチを開始しますか？［診断486］'
 )) return;
 
-if(!saveData()){
-  alert('入力内容を安全に保存できないため、商品切り替えを中止しました。');
-  return;
-}
+stage = '入力内容の保存';
+if(!saveData()) throw new Error(el('saveStatus').textContent);
 
-if(!autoSaveActiveResearch()) return;
+stage = '自動保存';
+if(!autoSaveActiveResearch()) throw new Error('自動保存が中断されました');
 
 
-clearForm();
-
-if(typeof window.restoreSiteStats === 'function'){
-  window.restoreSiteStats({});
-}
-
-activeResearchIndex = index;
-
-localStorage.setItem(
-  'sedori_active_research_index',
-  String(activeResearchIndex)
-);
-
+// Restore the selected product directly, without the chained clearForm wrappers.
+stage = '商品情報の復元';
+const defaults = {productUrl:'',keyword:'',cost:'',buyship:'0',price:'',fee:'10',shipping:'750',target:'2000',productCondition:''};
+const saved = item.research?.data || {};
+ids.forEach(function(key){ el(key).value = saved[key] ?? defaults[key] ?? ''; });
+editingId = null;
+el('registerButton').textContent = '＋ 仕入れ候補を登録する';
 el('keyword').value = researchName;
-  el('cost').value = item.price;
-  el('productUrl').value = item.url || '';
-  el('buyship').value = item.shipping || 0;
-
- if(item.research && item.research.data){
-
-  Object.entries(item.research.data).forEach(function([key, value]){
-    const field = document.getElementById(key);
-    if(ids.includes(key) && field){
-      field.value = value;
-    }
-  });
-
-  if(typeof window.restoreSiteStats === 'function'){
-    window.restoreSiteStats(
-      item.research.marketSiteStats || {}
-    );
-  }
-
-  calculate(true);
-
+el('cost').value = item.price;
+el('productUrl').value = item.url || saved.productUrl || '';
+el('buyship').value = saved.buyship ?? item.shipping ?? 0;
+if(!el('productCondition').value.trim() && item.rank){
+  el('productCondition').value = item.rank + 'ランク';
 }
+window.syncResearchKeyword?.();
+window.syncResearchCondition?.();
+['marketCompetition','marketSold'].forEach(function(key){ el(key).value = item.research?.market?.[key] ?? ''; });
+stage = 'サイト別相場の復元';
+if(typeof window.restoreSiteStats === 'function'){
+  if(window.restoreSiteStats(item.research?.marketSiteStats || {}) === false) throw new Error('サイト別相場の保存に失敗');
+}
+stage = '利益再計算';
+calculate(true);
+stage = '復元後の保存';
+if(!saveData()) throw new Error(el('saveStatus').textContent);
+activeResearchIndex = index;
+localStorage.setItem('sedori_active_research_index', String(index));
 
-saveData();
-
+stage = '一覧・ナビ更新';
 renderMultiQueue();
 document.getElementById('bulkResearchNav').style.display = 'block';
 document.getElementById('bulkResearchPosition').textContent =
@@ -5598,10 +5602,16 @@ if(!nextButton){
 nextButton.click();
 };
   
+stage = '画面移動';
 el('keyword').scrollIntoView({
     behavior: 'smooth',
     block: 'center'
   });
+
+  alert('診断486：復元完了 / ' + el('keyword').value);
+  } catch(error){
+    alert('診断486：' + stage + ' / ' + (error.message || String(error)));
+  }
 
 });
 card.appendChild(researchButton);
@@ -5983,5 +5993,6 @@ if(item.isDuplicate){
     ↓
   </button>
 </div>
+<script>document.querySelector('header p').textContent = 'iPhone版 v2.8.0 診断486';</script>
 </body>
 </html>
