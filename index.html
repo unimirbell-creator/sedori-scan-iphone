@@ -72,7 +72,7 @@ button{width:100%;padding:15px;border:0;border-radius:9px;color:white;font-size:
 <body>
 <header>
 <h1>せどりスキャンPRO</h1>
-<p>iPhone版 v2.9.1</p>
+<p>iPhone版 v2.10.0</p>
 </header>
 <main>
 
@@ -110,6 +110,7 @@ button{width:100%;padding:15px;border:0;border-radius:9px;color:white;font-size:
     <button type="button" id="bulkPrevBtn" style="flex:1;background:#64748b;">前の商品へ</button>
     <button type="button" id="bulkNextBtn" style="flex:1;background:#2563eb;">次の商品へ</button>
   </div>
+    <button type="button" id="bulkNextUnresearchedBtn" style="width:100%;margin-top:8px;background:#0369a1;">次の未調査商品へ</button>
     <button type="button" id="bulkSaveNextBtn" style="width:100%;margin-top:8px;background:#397c40;">調査結果を保存して次へ</button>
 </div>
 <label>商品名・型番</label>
@@ -183,7 +184,7 @@ button{width:100%;padding:15px;border:0;border-radius:9px;color:white;font-size:
 <p class="note">登録商品は現在のブラウザ内に保存されます。</p>
 </section>
 
-<p class="note" style="text-align:center">せどりスキャンPRO iPhone v2.9.1</p>
+<p class="note" style="text-align:center">せどりスキャンPRO iPhone v2.10.0</p>
 </main>
 
 <script>
@@ -3993,11 +3994,11 @@ el('bulkWarning').textContent +=
 };
 
 document.querySelector('header p')
-.textContent = 'iPhone版 v2.9.1';
+.textContent = 'iPhone版 v2.10.0';
 
 document.querySelector('main > p.note')
 .textContent =
-'せどりスキャンPRO iPhone v2.9.1';
+'せどりスキャンPRO iPhone v2.10.0';
 
 })();
 </script>
@@ -5574,6 +5575,23 @@ document.getElementById('bulkPrevBtn').onclick = function(){
 
 document.getElementById('bulkNextBtn').onclick = function(){
   moveBulkResearch(index + 1);
+};
+document.getElementById('bulkNextUnresearchedBtn').onclick = function(){
+  if(activeResearchIndex !== index) return;
+  let nextIndex = multiQueue.findIndex(function(product,i){
+    return i > index && product.status !== '調査済み';
+  });
+  if(nextIndex === -1){
+    nextIndex = multiQueue.findIndex(function(product,i){
+      return i < index && product.status !== '調査済み';
+    });
+  }
+  if(nextIndex === -1){
+    alert('現在の商品以外に未調査商品はありません。');
+    return;
+  }
+  if(!confirm('現在の未保存の調査内容は引き継がれません。次の未調査商品へ移動しますか？')) return;
+  moveBulkResearch(nextIndex);
 };
 document.getElementById('bulkSaveNextBtn').onclick = function(){
   if(activeResearchIndex !== index) return;
