@@ -72,7 +72,7 @@ button{width:100%;padding:15px;border:0;border-radius:9px;color:white;font-size:
 <body>
 <header>
 <h1>せどりスキャンPRO</h1>
-<p>iPhone版 v2.10.0</p>
+<p>iPhone版 v2.11.0</p>
 </header>
 <main>
 
@@ -112,6 +112,7 @@ button{width:100%;padding:15px;border:0;border-radius:9px;color:white;font-size:
   </div>
     <button type="button" id="bulkNextUnresearchedBtn" style="width:100%;margin-top:8px;background:#0369a1;">次の未調査商品へ</button>
     <button type="button" id="bulkSaveNextBtn" style="width:100%;margin-top:8px;background:#397c40;">調査結果を保存して次へ</button>
+    <button type="button" id="bulkEndBtn" style="width:100%;margin-top:8px;background:#64748b;">保存せずにリサーチを終了</button>
 </div>
 <label>商品名・型番</label>
 <input id="keyword" placeholder="例：Canon A4000 IS">
@@ -184,7 +185,7 @@ button{width:100%;padding:15px;border:0;border-radius:9px;color:white;font-size:
 <p class="note">登録商品は現在のブラウザ内に保存されます。</p>
 </section>
 
-<p class="note" style="text-align:center">せどりスキャンPRO iPhone v2.10.0</p>
+<p class="note" style="text-align:center">せどりスキャンPRO iPhone v2.11.0</p>
 </main>
 
 <script>
@@ -872,6 +873,21 @@ marketDataReady = false;
 }
 }
 
+
+// v2.11.0: provide the existing working-market snapshot to the bulk exit.
+window.prepareBulkMarketDraftReset = function(){
+  if(!marketDataReady) throw new Error('相場入力の読み込みに失敗しています。');
+  const data = {};
+  marketIds.forEach(id => data[id] = '');
+  data.keyword = '';
+  const next = JSON.stringify(data);
+  return {
+    key: marketKey,
+    previous: marketSavedSnapshot,
+    next: next,
+    accept: function(){ marketSavedSnapshot = next; }
+  };
+};
 
 function clearMarket(){
 window.bulkMarketMedian = null;marketIds.forEach(id=>el(id).value='');
@@ -3994,11 +4010,11 @@ el('bulkWarning').textContent +=
 };
 
 document.querySelector('header p')
-.textContent = 'iPhone版 v2.10.0';
+.textContent = 'iPhone版 v2.11.0';
 
 document.querySelector('main > p.note')
 .textContent =
-'せどりスキャンPRO iPhone v2.10.0';
+'せどりスキャンPRO iPhone v2.11.0';
 
 })();
 </script>
@@ -5148,6 +5164,83 @@ window.getActiveResearchModel = function(){
   return String(item.model || '').trim();
 };
 
+// v2.11.0: discard only the working draft and release the active research lock.
+function endBulkResearch(){
+  if(activeResearchIndex === null) return;
+  if(!confirm('現在の入力内容・相場データを破棄してリサーチを終了しますか？\n一覧に保存済みの商品・調査結果は残ります。')) return;
+
+  const activeKey = 'sedori_active_research_index';
+  const changes = [];
+  const applied = [];
+  try{
+    if(localStorage.getItem(queueStorageKey) !== multiQueueSavedSnapshot ||
+       localStorage.getItem(activeKey) !== String(activeResearchIndex)){
+      throw new Error('別のタブでリサーチ情報が変更されています。再読み込みしてからやり直してください。');
+    }
+    if(!formDataReady || !siteStatsDataReady){
+      throw new Error('入力データを安全に読み込めていません。');
+    }
+
+    // Match the existing clearForm defaults, without touching saved products.
+    const defaults = {productUrl:'',keyword:'',cost:'',buyship:'0',price:'',fee:'10',shipping:'750',target:'2000',productCondition:''};
+    const data = {};
+    ids.forEach(key => data[key] = defaults[key] ?? '');
+    const formNext = JSON.stringify(data);
+    const marketReset = window.prepareBulkMarketDraftReset();
+    const statsNext = '{}';
+
+    changes.push(
+      {key:storageKey, previous:formSavedSnapshot, next:formNext},
+      marketReset,
+      {key:'sedori_market_site_stats', previous:siteStatsSavedSnapshot, next:statsNext},
+      {key:activeKey, previous:String(activeResearchIndex), next:null}
+    );
+
+    // Check every draft key before making any changes.
+    if(changes.some(change => localStorage.getItem(change.key) !== change.previous)){
+      throw new Error('別のタブで入力内容が変更されています。再読み込みしてからやり直してください。');
+    }
+    try{
+      for(const change of changes){
+        if(localStorage.getItem(change.key) !== change.previous) throw new Error('別のタブで変更されました。');
+        if(change.next === null) localStorage.removeItem(change.key);
+        else localStorage.setItem(change.key, change.next);
+        applied.push(change);
+      }
+    }catch(error){
+      // Restore only values written by this operation; never overwrite another tab.
+      let rollbackFailed = false;
+      for(const change of applied.reverse()){
+        try{
+          if(localStorage.getItem(change.key) !== change.next){ rollbackFailed = true; continue; }
+          if(change.previous === null) localStorage.removeItem(change.key);
+          else localStorage.setItem(change.key, change.previous);
+        }catch(e){ rollbackFailed = true; }
+      }
+      throw new Error(rollbackFailed ? '入力内容の復元に失敗しました。再読み込みして保存済みデータを確認してください。' : '端末への書き込みに失敗しました。元の入力内容は保持されています。');
+    }
+    formSavedSnapshot = formNext;
+    marketReset.accept();
+    siteStatsSavedSnapshot = statsNext;
+    activeResearchIndex = null;
+
+    // Use the existing reset chain to refresh the form, market comparison and judge.
+    clearForm();
+    renderMultiQueue();
+    el('saveStatus').textContent = 'リサーチを終了しました。保存済みの調査結果は維持されています。';
+    queuePanel.scrollIntoView({behavior:'smooth',block:'start'});
+    alert('リサーチを終了しました。保存済みの商品・調査結果は残っています。');
+  }catch(error){
+    // If the storage commit succeeded but screen refresh failed, still hide stale controls.
+    if(activeResearchIndex === null){
+      el('bulkResearchNav').style.display = 'none';
+      alert('リサーチは終了しましたが、画面の更新に失敗しました。再読み込みしてください。');
+    }else{
+      alert('リサーチ終了を中止しました。'+ (error.message || String(error)));
+    }
+  }
+}
+
 let multiQueueFilter = 'all';
 let multiQueueSort = 'default';
 function getQueueProfit(item){
@@ -5197,7 +5290,136 @@ function getQueueProfit(item){
   return results[0] || null;
 
 }
+function updateBulkResearchNav(){
+  const nav = el('bulkResearchNav');
+  const index = activeResearchIndex;
+  if(index === null || !multiQueue[index]){
+    nav.style.display = 'none';
+    return;
+  }
+  el('bulkEndBtn').onclick = endBulkResearch;
+document.getElementById('bulkResearchNav').style.display = 'block';
+document.getElementById('bulkResearchPosition').textContent =
+  'リサーチ中：' + (index + 1) + ' / ' + multiQueue.length + '件';
+const completedCount = multiQueue.filter(function(product){
+  return product.status === '調査済み';
+}).length;
+
+const progressPercent = multiQueue.length
+  ? Math.round(completedCount / multiQueue.length * 100)
+  : 0;
+
+document.getElementById('bulkResearchProgress').textContent =
+  '調査完了：' + completedCount + ' / ' + multiQueue.length + '件（' + progressPercent + '%）';
+
+document.getElementById('bulkResearchProgressBar').value = progressPercent;
+document.getElementById('bulkPrevBtn').disabled = index === 0;
+document.getElementById('bulkNextBtn').disabled = index >= multiQueue.length - 1;
+document.getElementById('bulkPrevBtn').style.opacity = index === 0 ? '0.4' : '1';
+document.getElementById('bulkNextBtn').style.opacity = index >= multiQueue.length - 1 ? '0.4' : '1';
+function moveBulkResearch(targetIndex){
+  if(activeResearchIndex !== index) return;
+  if(targetIndex < 0 || targetIndex >= multiQueue.length) return;
+
+    let targetButton = document.querySelector(
+    'button[data-bulk-index="' + targetIndex + '"]'
+  );
+
+  if(!targetButton){
+    multiQueueFilter = 'all';
+    renderMultiQueue();
+
+    targetButton = document.querySelector(
+      'button[data-bulk-index="' + targetIndex + '"]'
+    );
+  }
+
+  if(!targetButton){
+    alert('対象商品を表示できませんでした。');
+    return;
+  }
+  targetButton.click();
+}
+
+document.getElementById('bulkPrevBtn').onclick = function(){
+  moveBulkResearch(index - 1);
+};
+
+document.getElementById('bulkNextBtn').onclick = function(){
+  moveBulkResearch(index + 1);
+};
+document.getElementById('bulkNextUnresearchedBtn').onclick = function(){
+  if(activeResearchIndex !== index) return;
+  let nextIndex = multiQueue.findIndex(function(product,i){
+    return i > index && product.status !== '調査済み';
+  });
+  if(nextIndex === -1){
+    nextIndex = multiQueue.findIndex(function(product,i){
+      return i < index && product.status !== '調査済み';
+    });
+  }
+  if(nextIndex === -1){
+    alert('現在の商品以外に未調査商品はありません。');
+    return;
+  }
+  if(!confirm('現在のリサーチ内容は移動時に自動保存されます。次の未調査商品へ移動しますか？')) return;
+  moveBulkResearch(nextIndex);
+};
+document.getElementById('bulkSaveNextBtn').onclick = function(){
+  if(activeResearchIndex !== index) return;
+
+  const saveButton = document.querySelector(
+    'button[data-bulk-save-index="' + index + '"]'
+  );
+
+  if(!saveButton){
+    alert('保存ボタンが見つかりません。');
+    return;
+  }
+
+  saveButton.click();
+
+  if(activeResearchIndex !== null) return;
+
+    let nextIndex = multiQueue.findIndex(function(product,i){
+    return i > index && product.status !== '調査済み';
+  });
+
+  if(nextIndex === -1){
+    nextIndex = multiQueue.findIndex(function(product){
+      return product.status !== '調査済み';
+    });
+  }
+
+  if(nextIndex === -1){
+    document.getElementById('bulkResearchNav').style.display = 'none';
+    alert('すべての商品のリサーチが完了しました。');
+    return;
+  }
+  let nextButton = document.querySelector(
+  'button[data-bulk-index="' + nextIndex + '"]'
+);
+
+if(!nextButton){
+  multiQueueFilter = 'all';
+  renderMultiQueue();
+
+  nextButton = document.querySelector(
+    'button[data-bulk-index="' + nextIndex + '"]'
+  );
+}
+
+if(!nextButton){
+  alert('保存しましたが、次の商品を表示できませんでした。');
+  return;
+}
+
+nextButton.click();
+};
+}
+
   function renderMultiQueue(){
+  updateBulkResearchNav();
 
   queuePanel.textContent = '';
 
@@ -5253,7 +5475,7 @@ deleteAllButton.style.cssText =
 
 deleteAllButton.addEventListener('click', function(){
   if(activeResearchIndex !== null){
-    alert('リサーチ中は一括削除できません。先に調査結果を保存してください。');
+    alert('リサーチ中は一括削除できません。先に調査結果を保存するか、リサーチを終了してください。');
     return;
   }
 
@@ -5414,7 +5636,7 @@ if(multiQueueFilter === 'profit'){
     '商品ランク：' + (item.rank || '不明'),
     '調査状況：' + (
   activeResearchIndex === index
-    ? 'リサーチ中'
+    ? 'リサーチ中（'+(item.status || '未調査')+'）'
     : (item.status || '未調査')
 )
   ].join('\n');
@@ -5526,125 +5748,6 @@ localStorage.setItem('sedori_active_research_index', String(index));
 
 stage = '一覧・ナビ更新';
 renderMultiQueue();
-document.getElementById('bulkResearchNav').style.display = 'block';
-document.getElementById('bulkResearchPosition').textContent =
-  'リサーチ中：' + (index + 1) + ' / ' + multiQueue.length + '件';
-const completedCount = multiQueue.filter(function(product){
-  return product.status === '調査済み';
-}).length;
-
-const progressPercent = multiQueue.length
-  ? Math.round(completedCount / multiQueue.length * 100)
-  : 0;
-
-document.getElementById('bulkResearchProgress').textContent =
-  '調査完了：' + completedCount + ' / ' + multiQueue.length + '件（' + progressPercent + '%）';
-
-document.getElementById('bulkResearchProgressBar').value = progressPercent;
-document.getElementById('bulkPrevBtn').disabled = index === 0;
-document.getElementById('bulkNextBtn').disabled = index >= multiQueue.length - 1;
-document.getElementById('bulkPrevBtn').style.opacity = index === 0 ? '0.4' : '1';
-document.getElementById('bulkNextBtn').style.opacity = index >= multiQueue.length - 1 ? '0.4' : '1';
-function moveBulkResearch(targetIndex){
-  if(activeResearchIndex !== index) return;
-  if(targetIndex < 0 || targetIndex >= multiQueue.length) return;
-
-    let targetButton = document.querySelector(
-    'button[data-bulk-index="' + targetIndex + '"]'
-  );
-
-  if(!targetButton){
-    multiQueueFilter = 'all';
-    renderMultiQueue();
-
-    targetButton = document.querySelector(
-      'button[data-bulk-index="' + targetIndex + '"]'
-    );
-  }
-
-  if(!targetButton){
-    alert('対象商品を表示できませんでした。');
-    return;
-  }
-  targetButton.click();
-}
-
-document.getElementById('bulkPrevBtn').onclick = function(){
-  moveBulkResearch(index - 1);
-};
-
-document.getElementById('bulkNextBtn').onclick = function(){
-  moveBulkResearch(index + 1);
-};
-document.getElementById('bulkNextUnresearchedBtn').onclick = function(){
-  if(activeResearchIndex !== index) return;
-  let nextIndex = multiQueue.findIndex(function(product,i){
-    return i > index && product.status !== '調査済み';
-  });
-  if(nextIndex === -1){
-    nextIndex = multiQueue.findIndex(function(product,i){
-      return i < index && product.status !== '調査済み';
-    });
-  }
-  if(nextIndex === -1){
-    alert('現在の商品以外に未調査商品はありません。');
-    return;
-  }
-  if(!confirm('現在の未保存の調査内容は引き継がれません。次の未調査商品へ移動しますか？')) return;
-  moveBulkResearch(nextIndex);
-};
-document.getElementById('bulkSaveNextBtn').onclick = function(){
-  if(activeResearchIndex !== index) return;
-
-  const saveButton = document.querySelector(
-    'button[data-bulk-save-index="' + index + '"]'
-  );
-
-  if(!saveButton){
-    alert('保存ボタンが見つかりません。');
-    return;
-  }
-
-  saveButton.click();
-
-  if(activeResearchIndex !== null) return;
-
-    let nextIndex = multiQueue.findIndex(function(product,i){
-    return i > index && product.status !== '調査済み';
-  });
-
-  if(nextIndex === -1){
-    nextIndex = multiQueue.findIndex(function(product){
-      return product.status !== '調査済み';
-    });
-  }
-
-  if(nextIndex === -1){
-    document.getElementById('bulkResearchNav').style.display = 'none';
-    alert('すべての商品のリサーチが完了しました。');
-    return;
-  }
-  let nextButton = document.querySelector(
-  'button[data-bulk-index="' + nextIndex + '"]'
-);
-
-if(!nextButton){
-  multiQueueFilter = 'all';
-  renderMultiQueue();
-
-  nextButton = document.querySelector(
-    'button[data-bulk-index="' + nextIndex + '"]'
-  );
-}
-
-if(!nextButton){
-  alert('保存しましたが、次の商品を表示できませんでした。');
-  return;
-}
-
-nextButton.click();
-};
-  
 stage = '画面移動';
 el('keyword').scrollIntoView({
     behavior: 'smooth',
@@ -5740,7 +5843,7 @@ deleteButton.style.cssText =
   'width:100%;margin-top:8px;padding:12px;background:#dc2626;color:white;border:none;border-radius:8px;font-size:14px;font-weight:bold;';
 deleteButton.addEventListener('click', function(){
   if(activeResearchIndex !== null){
-    alert('リサーチ中は商品を削除できません。先に調査結果を保存してください。');
+    alert('リサーチ中は商品を削除できません。先に調査結果を保存するか、リサーチを終了してください。');
     return;
   }
 
