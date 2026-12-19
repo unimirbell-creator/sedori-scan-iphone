@@ -72,7 +72,7 @@ button{width:100%;padding:15px;border:0;border-radius:9px;color:white;font-size:
 <body>
 <header>
 <h1>せどりスキャンPRO</h1>
-<p>iPhone版 v2.12.0</p>
+<p>iPhone版 v2.13.0</p>
 </header>
 <main>
 
@@ -185,7 +185,7 @@ button{width:100%;padding:15px;border:0;border-radius:9px;color:white;font-size:
 <p class="note">登録商品は現在のブラウザ内に保存されます。</p>
 </section>
 
-<p class="note" style="text-align:center">せどりスキャンPRO iPhone v2.12.0</p>
+<p class="note" style="text-align:center">せどりスキャンPRO iPhone v2.13.0</p>
 </main>
 
 <script>
@@ -4010,11 +4010,11 @@ el('bulkWarning').textContent +=
 };
 
 document.querySelector('header p')
-.textContent = 'iPhone版 v2.12.0';
+.textContent = 'iPhone版 v2.13.0';
 
 document.querySelector('main > p.note')
 .textContent =
-'せどりスキャンPRO iPhone v2.12.0';
+'せどりスキャンPRO iPhone v2.13.0';
 
 })();
 </script>
@@ -5244,7 +5244,7 @@ function endBulkResearch(){
 // v2.12.0: display preferences are independent of saved research and product data.
 const queueFilterKey = 'sedori_iphone_multi_queue_filter_v212';
 const queueSortKey = 'sedori_iphone_multi_queue_sort_v212';
-const validQueueFilters = ['all','unresearched','researched','profit'];
+const validQueueFilters = ['all','unresearched','researched','profit','target'];
 const validQueueSorts = ['default','profit','cost'];
 
 function loadQueuePreference(key, allowed, fallback){
@@ -5278,6 +5278,10 @@ function getQueueProfit(item){
 
   const data = research.data;
   const stats = research.marketSiteStats || {};
+  const cost = readQueueAmount(data.cost);
+  const buyship = readQueueAmount(data.buyship || 0);
+  const shipping = readQueueAmount(data.shipping ?? 750);
+  if(cost === null || buyship === null || shipping === null) return null;
 
   const sites = [
     {key:'mercari',name:'メルカリ',fee:10},
@@ -5295,10 +5299,7 @@ function getQueueProfit(item){
 
     const fee = Math.floor(price * site.fee / 100);
 
-    const profit = price - fee
-      - Number(data.cost)
-      - Number(data.buyship || 0)
-      - Number(data.shipping ?? 750);
+    const profit = price - fee - cost - buyship - shipping;
 
     if(!Number.isFinite(profit)) return;
 
@@ -5316,6 +5317,95 @@ function getQueueProfit(item){
   return results[0] || null;
 
 }
+// v2.13.0: derive display and aggregates from saved data, never from the working form.
+function readQueueAmount(value){
+  if(value === null || value === undefined || String(value).trim() === '') return null;
+  const amount = Number(value);
+  return Number.isSafeInteger(amount) && amount >= 0 ? amount : null;
+}
+
+function getQueueTarget(item){
+  const data = item.research?.data;
+  if(!data) return null;
+  // Older saved records may not contain a target. Keep the original default.
+  return readQueueAmount(data.target ?? 2000);
+}
+
+function getQueueCost(item){
+  const cost = readQueueAmount(item.price);
+  const savedShipping = item.research?.data?.buyship;
+  const shipping = readQueueAmount(savedShipping ?? item.shipping);
+  return {
+    total: cost === null ? null : cost + (shipping ?? 0),
+    shipping: shipping
+  };
+}
+
+function getQueueEntry(item,index){
+  const profit = getQueueProfit(item);
+  const target = getQueueTarget(item);
+  return {
+    item, index, profit, target,
+    achieved: profit !== null && target !== null && profit.profit >= target,
+    cost: getQueueCost(item)
+  };
+}
+
+function matchesQueueFilter(entry){
+  if(multiQueueFilter === 'unresearched') return entry.item.status !== '調査済み';
+  if(multiQueueFilter === 'researched') return entry.item.status === '調査済み';
+  if(multiQueueFilter === 'profit') return entry.profit !== null && entry.profit.profit >= 2000;
+  if(multiQueueFilter === 'target') return entry.achieved;
+  return true;
+}
+
+function renderQueueTotals(entries){
+  const panel = document.createElement('div');
+  panel.id = 'multiQueueTotals';
+  panel.style.cssText =
+    'padding:12px;margin-bottom:12px;background:#f1f5f9;border:1px solid #cbd5e1;border-radius:10px;';
+
+  const calculated = entries.filter(entry => entry.profit !== null);
+  const targetCount = entries.filter(entry => entry.achieved).length;
+  const profitSum = calculated.reduce((sum,entry) => sum + entry.profit.profit,0);
+  const costSum = entries.reduce((sum,entry) => sum + (entry.cost.total ?? 0),0);
+  const unknownCosts = entries.filter(entry => entry.cost.total === null).length;
+  const unknownShipping = entries.filter(entry => entry.cost.shipping === null).length;
+
+  const title = makeText('div','表示商品の合計');
+  title.style.cssText = 'font-size:14px;font-weight:bold;margin-bottom:6px;';
+  panel.append(title);
+
+  function addMetric(id,label,value,color){
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid #dbe2ea;';
+    const key = makeText('span',label);
+    key.style.fontSize = '13px';
+    const amount = makeText('strong',value);
+    amount.id = id;
+    amount.style.cssText = 'font-size:18px;text-align:right;overflow-wrap:anywhere;color:'+color+';';
+    row.append(key,amount);
+    panel.append(row);
+  }
+
+  addMetric('multiQueueVisibleTargetCount','目標利益達成',targetCount+'件','#166534');
+  addMetric('multiQueueTotalProfit','合計予想利益',
+    entries.length && !calculated.length ? '未算出' : yen(profitSum),
+    !calculated.length ? '#475569' : profitSum < 0 ? '#b91c1c' : '#166534');
+  addMetric('multiQueueTotalCost','合計仕入れ総額',
+    unknownCosts === entries.length && entries.length ? '未算出' : yen(costSum),'#172033');
+
+  const note = makeText('p',
+    '予想利益は算出できた'+calculated.length+' / '+entries.length+'件の合計（赤字も含む）。\n'+
+    '仕入れ総額は商品価格＋確認済みの仕入れ送料。'+
+    (unknownShipping ? '送料不明'+unknownShipping+'件は送料0円で仮集計。' : '')+
+    (unknownCosts ? '価格不明'+unknownCosts+'件は合計から除外。' : '')+
+    '\n利益判定は一覧に保存された相場・商品別目標利益に基づきます。','note');
+  note.style.cssText = 'white-space:pre-line;margin:8px 0 0;';
+  panel.append(note);
+  return panel;
+}
+
 function startBulkResearch(index){
   const item = multiQueue[index];
   if(!item){ alert('対象商品が見つかりません。'); return; }
@@ -5545,6 +5635,8 @@ document.getElementById('bulkSaveNextBtn').onclick = function(){
   queuePanel.appendChild(heading);
 
 const totalCount = multiQueue.length;
+const sortedQueue = multiQueue.map(getQueueEntry);
+const achievedCount = sortedQueue.filter(entry => entry.achieved).length;
 
 const researchedCount = multiQueue.filter(function(item){
   return item.status === '調査済み';
@@ -5578,6 +5670,10 @@ queueProgressBox.innerHTML = `
   </div>
 `;
 
+const achievedSummary = makeText('div','目標利益達成：'+achievedCount+' / '+totalCount+'件（全商品）');
+achievedSummary.id = 'multiQueueAchievedCount';
+achievedSummary.style.cssText = 'border-top:1px solid #bbf7d0;margin-top:10px;padding-top:10px;color:#166534;font-weight:bold;font-size:15px;';
+queueProgressBox.append(achievedSummary);
 queuePanel.appendChild(queueProgressBox);
 
 const deleteAllButton = document.createElement('button');
@@ -5625,6 +5721,7 @@ filterSelect.innerHTML = `
   <option value="unresearched">未調査のみ</option>
   <option value="researched">調査済みのみ</option>
   <option value="profit">利益2,000円以上</option>
+  <option value="target">目標利益達成商品</option>
 `;
 
 filterSelect.style.cssText =
@@ -5673,7 +5770,10 @@ displayCount.style.cssText =
 queuePanel.appendChild(displayCount);
     
 
-let visibleCount = 0;
+const visibleEntries = sortedQueue.filter(matchesQueueFilter);
+const visibleCount = visibleEntries.length;
+queuePanel.appendChild(renderQueueTotals(visibleEntries));
+
 if(multiQueue.length === 0){
   displayCount.textContent = '全0件中 0件を表示';
 
@@ -5688,16 +5788,8 @@ if(multiQueue.length === 0){
   return;
 
 }
-const sortedQueue = multiQueue.map(function(item, index){
-  return {
-    item: item,
-    index: index,
-    profit: getQueueProfit(item)
-  };
-});
-
 if(multiQueueSort === 'profit'){
-  sortedQueue.sort(function(a, b){
+  visibleEntries.sort(function(a, b){
     if(!a.profit && !b.profit) return a.index - b.index;
     if(!a.profit) return 1;
     if(!b.profit) return -1;
@@ -5706,26 +5798,14 @@ if(multiQueueSort === 'profit'){
 }
 
 if(multiQueueSort === 'cost'){
-  sortedQueue.sort(function(a, b){
+  visibleEntries.sort(function(a, b){
     return Number(a.item.price) - Number(b.item.price) || a.index - b.index;
   });
 }
 
-sortedQueue.forEach(function(entry){
+visibleEntries.forEach(function(entry){
   const item = entry.item;
   const index = entry.index;
-if(multiQueueFilter === 'unresearched' &&
-   item.status === '調査済み') return;
-
-if(multiQueueFilter === 'researched' &&
-   item.status !== '調査済み') return;
-
-if(multiQueueFilter === 'profit'){
-  const result = getQueueProfit(item);
-
-  if(!result || result.profit < 2000) return;
-}
-  visibleCount++;
   const card = document.createElement('div');
 
   card.style.cssText =
@@ -5753,17 +5833,24 @@ if(multiQueueFilter === 'profit'){
 
   details.textContent = [
     '仕入れ価格：' + item.price.toLocaleString('ja-JP') + '円',
-    '商品ランク：' + (item.rank || '不明'),
-    '調査状況：' + (
-  activeResearchIndex === index
-    ? 'リサーチ中（'+(item.status || '未調査')+'）'
-    : (item.status || '未調査')
-)
+    '仕入れ送料：' + (entry.cost.shipping === null ? '未取得' : yen(entry.cost.shipping)),
+    '商品ランク：' + (item.rank || '不明')
   ].join('\n');
 
+  const active = activeResearchIndex === index;
+  const researched = item.status === '調査済み';
+  const status = makeText('div','調査状況：'+(
+    active ? 'リサーチ中（'+(item.status || '未調査')+'）' : (item.status || '未調査')
+  ));
+  status.style.cssText = 'display:inline-block;margin-bottom:8px;padding:5px 9px;border-radius:6px;font-size:13px;font-weight:bold;';
+  status.style.background = active ? '#dbeafe' : researched ? '#dcfce7' : '#e2e8f0';
+  status.style.color = active ? '#1e40af' : researched ? '#166534' : '#334155';
+  if(active) card.style.borderColor = '#2563eb';
+
   card.appendChild(title);
+  card.appendChild(status);
   card.appendChild(details);
-  const queueProfit = getQueueProfit(item);
+  const queueProfit = entry.profit;
 
 const profitBox = document.createElement('div');
 
@@ -5772,35 +5859,30 @@ profitBox.style.cssText =
 
 if(queueProfit){
 
-  const target = Number(item.research.data.target || 2000);
-
   const profit = queueProfit.profit;
-
-  const siteName = profit > 0
-    ? queueProfit.name
-    : 'なし';
-
+  const siteName = profit > 0 ? queueProfit.name : 'なし';
   const judgment = profit < 0
     ? '赤字・仕入れ注意'
-    : profit >= target
-      ? '目標利益達成'
-      : '目標利益未達成';
-
-  profitBox.style.color = profit >= target
-    ? '#16a34a'
-    : profit < 0
-      ? '#dc2626'
-      : '#d97706';
+    : entry.target === null
+      ? '目標利益：未判定'
+      : entry.achieved ? '目標利益達成' : '目標利益未達成';
+  const color = profit < 0 ? '#b91c1c' : entry.achieved ? '#166534' : entry.target === null ? '#475569' : '#92400e';
+  profitBox.style.color = color;
+  profitBox.style.background = profit < 0 ? '#fef2f2' : entry.achieved ? '#f0fdf4' : entry.target === null ? '#f1f5f9' : '#fffbeb';
+  profitBox.style.borderLeft = '4px solid '+color;
 
   profitBox.textContent =
     'おすすめ販売サイト：' + siteName + '\n' +
-    '予想利益：' + profit.toLocaleString('ja-JP') + '円\n' +
+    '予想利益：' + yen(profit) + '\n' +
+    (entry.target === null ? '' : '目標利益：' + yen(entry.target) + '\n') +
     judgment;
 
 }else{
 
-  profitBox.style.color = '#64748b';
-  profitBox.textContent = '予想利益：未算出';
+  profitBox.style.color = '#475569';
+  profitBox.style.borderLeft = '4px solid #94a3b8';
+  profitBox.textContent = '予想利益：未算出' +
+    (entry.target === null ? '' : '\n目標利益：' + yen(entry.target));
 
 }
 
