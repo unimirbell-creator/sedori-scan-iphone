@@ -72,7 +72,7 @@ button{width:100%;padding:15px;border:0;border-radius:9px;color:white;font-size:
 <body>
 <header>
 <h1>せどりスキャンPRO</h1>
-<p>iPhone版 v2.13.0</p>
+<p>iPhone版 v2.14.0</p>
 </header>
 <main>
 
@@ -185,7 +185,7 @@ button{width:100%;padding:15px;border:0;border-radius:9px;color:white;font-size:
 <p class="note">登録商品は現在のブラウザ内に保存されます。</p>
 </section>
 
-<p class="note" style="text-align:center">せどりスキャンPRO iPhone v2.13.0</p>
+<p class="note" style="text-align:center">せどりスキャンPRO iPhone v2.14.0</p>
 </main>
 
 <script>
@@ -4010,11 +4010,11 @@ el('bulkWarning').textContent +=
 };
 
 document.querySelector('header p')
-.textContent = 'iPhone版 v2.13.0';
+.textContent = 'iPhone版 v2.14.0';
 
 document.querySelector('main > p.note')
 .textContent =
-'せどりスキャンPRO iPhone v2.13.0';
+'せどりスキャンPRO iPhone v2.14.0';
 
 })();
 </script>
@@ -5244,8 +5244,8 @@ function endBulkResearch(){
 // v2.12.0: display preferences are independent of saved research and product data.
 const queueFilterKey = 'sedori_iphone_multi_queue_filter_v212';
 const queueSortKey = 'sedori_iphone_multi_queue_sort_v212';
-const validQueueFilters = ['all','unresearched','researched','profit','target'];
-const validQueueSorts = ['default','profit','cost'];
+const validQueueFilters = ['all','unresearched','researched','profit','target','belowTarget','loss','uncalculated'];
+const validQueueSorts = ['default','profit','cost','margin'];
 
 function loadQueuePreference(key, allowed, fallback){
   try{
@@ -5305,7 +5305,9 @@ function getQueueProfit(item){
 
     results.push({
       name: site.name,
-      profit: profit
+      profit: profit,
+      salePrice: price,
+      margin: profit / price * 100
     });
 
   });
@@ -5314,7 +5316,7 @@ function getQueueProfit(item){
     return b.profit - a.profit;
   });
 
-  return results[0] || null;
+  return results.length ? {...results[0], siteCount: results.length} : null;
 
 }
 // v2.13.0: derive display and aggregates from saved data, never from the working form.
@@ -5351,12 +5353,32 @@ function getQueueEntry(item,index){
   };
 }
 
+// v2.14.0: mutually distinct profit states; the existing calculation and storage are unchanged.
 function matchesQueueFilter(entry){
   if(multiQueueFilter === 'unresearched') return entry.item.status !== '調査済み';
   if(multiQueueFilter === 'researched') return entry.item.status === '調査済み';
   if(multiQueueFilter === 'profit') return entry.profit !== null && entry.profit.profit >= 2000;
   if(multiQueueFilter === 'target') return entry.achieved;
+  if(multiQueueFilter === 'belowTarget') return entry.profit !== null &&
+    entry.profit.profit >= 0 && entry.target !== null && !entry.achieved;
+  if(multiQueueFilter === 'loss') return entry.profit !== null && entry.profit.profit < 0;
+  if(multiQueueFilter === 'uncalculated') return entry.profit === null;
   return true;
+}
+
+// Priority is a financial screening hint only, not a demand or sell-through rating.
+function getQueuePriority(entry){
+  const result = entry.profit;
+  if(!result) return '保留（利益未算出）';
+  if(result.profit < 0) return '見送り候補（赤字）';
+  if(entry.target === null) return '保留（目標利益未判定）';
+  if(result.profit === 0) return '低（利益0円）';
+  if(!entry.achieved) return '低（目標利益未達成）';
+  // Align the threshold with the one-decimal percentage displayed in the card.
+  const shownMargin = Number(result.margin.toFixed(1));
+  return shownMargin >= 20
+    ? '高（目標達成・利益率20%以上）'
+    : '中（目標達成・利益率20%未満）';
 }
 
 function renderQueueTotals(entries){
@@ -5400,7 +5422,8 @@ function renderQueueTotals(entries){
     '仕入れ総額は商品価格＋確認済みの仕入れ送料。'+
     (unknownShipping ? '送料不明'+unknownShipping+'件は送料0円で仮集計。' : '')+
     (unknownCosts ? '価格不明'+unknownCosts+'件は合計から除外。' : '')+
-    '\n利益判定は一覧に保存された相場・商品別目標利益に基づきます。','note');
+    '\n利益判定は一覧に保存された相場・商品別目標利益に基づきます。\n'+
+    '予想利益率＝予想利益÷利益が最も高いサイトの相場中央値×100。仕入れ優先度は利益・目標・表示利益率（20%基準）による目安で、売れ行きや商品状態は未評価です。','note');
   note.style.cssText = 'white-space:pre-line;margin:8px 0 0;';
   panel.append(note);
   return panel;
@@ -5722,6 +5745,9 @@ filterSelect.innerHTML = `
   <option value="researched">調査済みのみ</option>
   <option value="profit">利益2,000円以上</option>
   <option value="target">目標利益達成商品</option>
+  <option value="belowTarget">目標利益未達成（赤字除く）</option>
+  <option value="loss">赤字商品</option>
+  <option value="uncalculated">利益未算出商品</option>
 `;
 
 filterSelect.style.cssText =
@@ -5744,6 +5770,7 @@ queuePanel.appendChild(filterSelect);
 sortSelect.innerHTML = `
   <option value="default">登録順</option>
   <option value="profit">利益が高い順</option>
+  <option value="margin">利益率が高い順</option>
   <option value="cost">仕入れ価格が安い順</option>
 `;
 
@@ -5794,6 +5821,15 @@ if(multiQueueSort === 'profit'){
     if(!a.profit) return 1;
     if(!b.profit) return -1;
     return b.profit.profit - a.profit.profit || a.index - b.index;
+  });
+}
+
+if(multiQueueSort === 'margin'){
+  visibleEntries.sort(function(a,b){
+    if(!a.profit && !b.profit) return a.index - b.index;
+    if(!a.profit) return 1;
+    if(!b.profit) return -1;
+    return b.profit.margin - a.profit.margin || a.index - b.index;
   });
 }
 
@@ -5873,16 +5909,22 @@ if(queueProfit){
 
   profitBox.textContent =
     'おすすめ販売サイト：' + siteName + '\n' +
+    '基準販売価格：' + yen(queueProfit.salePrice) + '\n' +
     '予想利益：' + yen(profit) + '\n' +
+    '予想利益率：' + queueProfit.margin.toFixed(1) + '%\n' +
     (entry.target === null ? '' : '目標利益：' + yen(entry.target) + '\n') +
-    judgment;
+    judgment + '\n' +
+    '仕入れ優先度：' + getQueuePriority(entry) + '\n' +
+    '相場比較：' + queueProfit.siteCount + '/3サイト' +
+    (queueProfit.siteCount < 3 || !researched ? '（暫定判定）' : '');
 
 }else{
 
   profitBox.style.color = '#475569';
   profitBox.style.borderLeft = '4px solid #94a3b8';
-  profitBox.textContent = '予想利益：未算出' +
-    (entry.target === null ? '' : '\n目標利益：' + yen(entry.target));
+  profitBox.textContent = '予想利益：未算出\n予想利益率：未算出' +
+    (entry.target === null ? '' : '\n目標利益：' + yen(entry.target)) +
+    '\n仕入れ優先度：' + getQueuePriority(entry);
 
 }
 
